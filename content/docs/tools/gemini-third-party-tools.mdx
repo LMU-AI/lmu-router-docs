@@ -1,0 +1,470 @@
+---
+title: 第三方 Gemini API 接入 Agent 与 SDK
+seoTitle: "第三方 Gemini API 接入指南：Antigravity、Agent 工具与主流 SDK 配置"
+description: 全面汇总如何将灵眸第三方 Gemini API 接入 Google Antigravity、OpenCode、Cline / Roo Code / Kilo Code、Cherry Studio、Cursor 等 Agent 工具，以及 google-genai、@google/genai、Vercel AI SDK、LangChain、LiteLLM 等 SDK。
+ogDescription: 灵眸第三方 Gemini API 全场景接入指南：详解 Gemini 原生协议与 OpenAI 兼容协议选型，覆盖 Antigravity 现状与替代方案、主流 AI 编程 Agent 配置及 Python / TypeScript / LangChain / LiteLLM SDK 写法。
+keywords:
+  - 第三方 Gemini API
+  - Gemini API 接入 Agent
+  - Antigravity 第三方 API
+  - Antigravity BYOK
+  - OpenCode Gemini 配置
+  - Cline Gemini 自定义 Base URL
+  - Roo Code Gemini 中转
+  - Kilo Code Gemini
+  - google-genai base_url
+  - "@google/genai httpOptions"
+  - "@ai-sdk/google baseURL"
+  - langchain-google-genai base_url
+  - LiteLLM Gemini api_base
+alternateNames:
+  - 第三方 Gemini API 配置说明
+  - Gemini Agent 工具与 SDK 接入指南
+  - Antigravity 使用第三方 Gemini API
+faq:
+  - q: Google Antigravity（IDE / CLI）能直接配置第三方 Gemini API 吗？
+    a: "不能直接接管内置 Agent。Antigravity IDE、Antigravity 2.0 与 CLI（agy）内置模型默认绑定 Google 账号 OAuth（或企业版 Antigravity Enterprise Gateway），官方不支持 BYOK 或通过 GOOGLE_GEMINI_BASE_URL 改写内置 Agent 地址。但因为 Antigravity IDE 基于 VS Code，你可以在其内置终端运行配置好的 Gemini CLI，或在扩展面板安装 Cline / Roo Code / Kilo Code 等插件接入灵眸 Gemini API。"
+  - q: 接入 Gemini 模型应该选「Gemini 原生协议」还是「OpenAI 兼容协议」？
+    a: "优先选 Gemini 原生协议（v1beta）：能完整保留多轮思维签名、原生工具调用、多模态输入，以及 Google Search 联网引用来源（groundingMetadata）。当客户端不支持修改 Gemini 自定义 Base URL，或出现路径兼容问题时，改用 OpenAI 兼容协议（https://api.lmuai.com/v1）即可。"
+  - q: 为什么有的 SDK 填 https://api.lmuai.com，有的却要填 https://api.lmuai.com/v1beta？
+    a: "取决于 SDK 内部是否自动拼接版本路径。Google 官方 SDK（Python google-genai、JS @google/genai、Gemini CLI）和 langchain-google-genai 会自动拼接 /v1beta，所以 Base URL 填不带后缀的 https://api.lmuai.com；Vercel AI SDK（@ai-sdk/google）和 OpenCode 的 @ai-sdk/google 配置默认把 /v1beta 视为 baseURL 的一部分，需要填 https://api.lmuai.com/v1beta。"
+  - q: OpenAI SDK 能直接调用灵眸的 Gemini 模型吗？
+    a: "可以。把 base_url 设为 https://api.lmuai.com/v1、api_key 填灵眸 sk- 密钥，model 填 gemini-3.1-pro-preview 或 gemini-3.8-flash 等可用模型 ID 即可。注意：如需结构化联网引用来源或 Gemini 原生生图，请使用 Gemini 原生接口。"
+  - q: 在 Cline / Roo Code 中使用 Gemini 代理循环时工具调用异常怎么办？
+    a: "如果当前走的是 OpenAI 兼容协议且遇到多步函数调用丢参数或思维链截断，建议切回原生 Google Gemini 提供商（勾选 Use custom base URL 并填 https://api.lmuai.com），以完整保留原生多轮工具签名。"
+---
+
+灵眸同时提供 **Gemini 原生 `v1beta` 协议** 与 **OpenAI 兼容 `/v1` 协议**，同一把支持 Gemini 分组的 `sk-` API Key 即可接入终端 Agent、IDE 插件、桌面客户端和各类开发框架。
+
+<CN>
+
+<Callout type="info" title="国内站提示：先确认密钥分组包含 Gemini">
+
+国内站控制台默认仅展示国产大模型分组。如果你的 API Key 所在分组未包含 Gemini 模型，请在国际站创建包含 Gemini 分组的 API Key（两站账号、密钥与余额通用）。
+
+</Callout>
+
+</CN>
+
+---
+
+## 一、先选对协议与 Base URL
+
+不同工具和 SDK 对路径后缀的约定不同，填错最容易报 `404`。配置前先按用途选协议：
+
+| 维度 | Gemini 原生协议（推荐） | OpenAI 兼容协议（通用兜底） |
+|---|---|---|
+| **典型 Base URL** | `https://api.lmuai.com`（部分框架需加 `/v1beta`，见下文速查表） | `https://api.lmuai.com/v1`（**必须带** `/v1`） |
+| **鉴权头** | `x-goog-api-key: sk-...`（也兼容 Bearer） | `Authorization: Bearer sk-...` |
+| **适用优势** | 完整保留原生多轮工具调用、思维签名、多模态、联网搜索引用来源与原生生图 | 几乎所有客户端与编辑器都内置支持，适合不开放 Gemini 自定义地址的工具 |
+| **典型工具** | Gemini CLI、Google GenAI SDK、Vercel AI SDK、OpenCode（`@ai-sdk/google`）、Roo Code / Kilo Code（原生模式）、Cherry Studio | Cursor、Trae、Cline / Roo Code / Kilo Code（兼容模式）、Chatbox、Hermes Agent、Crush、OpenAI SDK |
+
+**常用可用模型 ID**（完整清单见 [模型广场](../guide/models)）：
+
+- 旗舰：`gemini-3.1-pro-preview`
+- 高速：`gemini-3.8-flash`、`gemini-3.7-flash`、`gemini-3.6-flash`
+- 轻量：`gemini-3.5-flash-lite`
+
+---
+
+## 二、Google Antigravity（IDE / 桌面版 / CLI）现状与用法
+
+很多用户希望把第三方 Gemini API 直接填进 **Google Antigravity**（Antigravity IDE、Antigravity 2.0 或 `agy` CLI）。经核实官方机制，结论如下：
+
+<Callout type="warn" title="Antigravity 内置 Agent 不支持原生 BYOK / 自定义 Base URL">
+
+- Google Antigravity IDE、Antigravity 2.0 与 `agy` CLI 的**内置 Agent 与 Tab 补全**绑定 Google 账号 OAuth（企业环境走 Google Cloud Antigravity Enterprise Gateway），官方未开放自定义第三方 API Key（BYOK）或自定义网关地址设置。
+- 在终端设置 `GOOGLE_GEMINI_BASE_URL` **不会**改写 Antigravity 内置 Agent 的请求地址。
+
+</Callout>
+
+如果你日常在 **Antigravity IDE** 中开发，又希望使用灵眸第三方 Gemini API，可以通过以下 **3 种实测可行的方式** 配合使用：
+
+### 方式 1：在 Antigravity 内置终端运行 Gemini CLI（最直接）
+
+在 Antigravity IDE 中打开底部终端（`` Ctrl + ` ``），直接运行配置好灵眸地址的 [Gemini CLI](./gemini-cli)：
+
+1. 按 [Gemini CLI 配置教程](./gemini-cli) 写好 `~/.gemini/.env`（`GOOGLE_GEMINI_BASE_URL=https://api.lmuai.com` + `GEMINI_API_KEY`）与 `~/.gemini/settings.json`
+2. 在 Antigravity IDE 终端内执行 `gemini` 即可直接对当前工作区代码进行读写与 Agent 任务
+
+### 方式 2：在 Antigravity IDE 安装 VS Code Agent 扩展
+
+Antigravity IDE 基于 VS Code 构建，兼容 VS Code 扩展生态：
+
+1. 打开扩展面板（`Cmd+Shift+X` / `Ctrl+Shift+X`），搜索安装 **Cline**、**Roo Code** 或 **Kilo Code**
+2. 如果扩展市场（Open VSX）搜不到目标版本，可先下载对应 `.vsix` 安装包，在扩展面板右上角 `…` 菜单选择 **Install from VSIX**
+3. 按下方「[Cline / Roo Code / Kilo Code](#cline-roo-code-kilo-code)」小节将扩展指向 `https://api.lmuai.com` 与你的 `sk-` 密钥
+
+> 如果想在 Antigravity IDE 中使用 Claude / 国产模型 Agent，也可以直接安装 [Claude Code 插件](./claude-code-vscode)。
+
+### 方式 3：在 Antigravity 调用的 MCP 工具或脚本中使用第三方 SDK
+
+如果你在 Antigravity 中编写自定义 MCP Server、自动化脚本或本地 Skill，可在脚本代码里通过官方 `google-genai` / `@google/genai` 或 `openai` SDK 指向 `https://api.lmuai.com`（见下文「[四、第三方 API 与主流 SDK 接入](#sdk-integrations)」）。
+
+---
+
+## 三、第三方 Agent 工具配置
+
+### Gemini CLI
+
+Google 官方开源终端 Agent，原生支持 `GOOGLE_GEMINI_BASE_URL` 与 `GEMINI_API_KEY`。完整安装、跨平台配置（macOS / Linux / Windows / CC Switch）与排错见独立教程：[Gemini CLI 配置教程](./gemini-cli)。
+
+最小配置速览（`~/.gemini/.env` + `~/.gemini/settings.json`）：
+
+```dotenv
+GOOGLE_GEMINI_BASE_URL=https://api.lmuai.com
+GEMINI_API_KEY=sk-替换为你的灵眸密钥
+GEMINI_MODEL=gemini-3.1-pro-preview
+```
+
+```json
+{
+  "security": {
+    "auth": {
+      "selectedType": "gemini-api-key"
+    }
+  }
+}
+```
+
+---
+
+### OpenCode
+
+OpenCode 支持用原生 `@ai-sdk/google` 或 OpenAI 兼容协议接入 Gemini 模型，编辑 `~/.config/opencode/opencode.json`（完整说明见 [OpenCode 配置教程](./opencode)）：
+
+<Tabs items={['Gemini 原生（@ai-sdk/google，推荐）', 'OpenAI 兼容协议']}>
+<Tab value="Gemini 原生（@ai-sdk/google，推荐）">
+
+```json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "provider": {
+    "google": {
+      "npm": "@ai-sdk/google",
+      "name": "LMU AI Gemini",
+      "options": {
+        "baseURL": "https://api.lmuai.com/v1beta",
+        "apiKey": "sk-替换为你的灵眸密钥"
+      },
+      "models": {
+        "gemini-3.1-pro-preview": { "name": "Gemini 3.1 Pro Preview" },
+        "gemini-3.8-flash": { "name": "Gemini 3.8 Flash" }
+      }
+    }
+  }
+}
+```
+
+<Callout type="warn" title="注意 /v1beta 后缀">
+
+`@ai-sdk/google` 的默认 `baseURL` 本身带 `/v1beta`，因此这里**必须**写成 `https://api.lmuai.com/v1beta`。
+
+</Callout>
+
+</Tab>
+<Tab value="OpenAI 兼容协议">
+
+```json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "provider": {
+    "lmuai-gemini": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "LMU AI Gemini (OpenAI)",
+      "options": {
+        "baseURL": "https://api.lmuai.com/v1",
+        "apiKey": "sk-替换为你的灵眸密钥"
+      },
+      "models": {
+        "gemini-3.1-pro-preview": { "name": "Gemini 3.1 Pro Preview" },
+        "gemini-3.8-flash": { "name": "Gemini 3.8 Flash" }
+      }
+    }
+  }
+}
+```
+
+</Tab>
+</Tabs>
+
+---
+
+### Cline / Roo Code / Kilo Code [#cline-roo-code-kilo-code]
+
+适用于 VS Code、Antigravity IDE、Cursor、Trae 及 JetBrains（见 [IDEA Kilo Code 教程](./kilo-code-idea)）。
+
+<Tabs items={['OpenAI Compatible（最通用）', 'Google Gemini 原生（推荐保真工具调用）']}>
+<Tab value="OpenAI Compatible（最通用）">
+
+部分新版本客户端在原生提供商表单中隐藏了自定义地址选项时，使用 OpenAI Compatible 是最稳妥的方案：
+
+| 字段 | 填写内容 |
+|---|---|
+| **API Provider** | `OpenAI Compatible` |
+| **Base URL** | `https://api.lmuai.com/v1` |
+| **API Key** | 灵眸 `sk-` 开头密钥 |
+| **Model ID** | `gemini-3.1-pro-preview` 或 `gemini-3.8-flash` |
+
+</Tab>
+<Tab value="Google Gemini 原生（推荐保真工具调用）">
+
+如果你的版本支持在 **Google Gemini** 提供商下自定义地址，优先用此方式以完整保留多轮思维签名与原生工具调用：
+
+| 字段 | 填写内容 |
+|---|---|
+| **API Provider** | `Google Gemini` |
+| **Google Gemini API Key** | 灵眸 `sk-` 开头密钥 |
+| **Use custom base URL** | 勾选开启 |
+| **Base URL** | `https://api.lmuai.com`（不带 `/v1beta`） |
+| **Model** | `gemini-3.1-pro-preview` 或 `gemini-3.8-flash` |
+
+</Tab>
+</Tabs>
+
+---
+
+### Cursor / Trae
+
+Cursor 与 Trae 仅支持通过 **OpenAI 兼容协议** 接入第三方自定义模型（详见 [Cursor 配置教程](./cursor) 与 [Trae 配置教程](./trae)）：
+
+- **Base URL**：`https://api.lmuai.com/v1`
+- **API Key**：灵眸 `sk-` 密钥
+- **自定义模型 ID**：手动添加 `gemini-3.1-pro-preview`、`gemini-3.8-flash`
+
+> Cursor 中该方式仅对 **Chat / Plan 面板** 生效，Composer 与 Tab 补全仍走 Cursor 官方后端。
+
+---
+
+### Cherry Studio / Chatbox / Hermes Agent / Crush
+
+| 客户端 | 接入方式 | Base URL / API Host | 完整教程 |
+|---|---|---|---|
+| **Cherry Studio** | 添加提供商选 `Gemini`（或选 `OpenAI` 兼容） | Gemini 填 `https://api.lmuai.com`；OpenAI 兼容填 `https://api.lmuai.com/v1` | [Cherry Studio](./cherry) |
+| **Chatbox** | 添加自定义 OpenAI 兼容提供商，手动填入 Gemini 模型 ID | `https://api.lmuai.com/v1` | [Chatbox](./chatbox) |
+| **Hermes Agent** | 在 `~/.hermes/config.yaml` 中将 `model` 设为 `gemini-3.1-pro-preview` 或 `gemini-3.8-flash` | `https://api.lmuai.com/v1` | [Hermes Agent](./hermes) |
+| **Crush** | `crushrc` 中 `--type openai-compat`，再用 `model add` 注册 Gemini 模型 ID | `https://api.lmuai.com/v1` | [Crush](./crush) |
+
+---
+
+## 四、第三方 API 与主流 SDK 接入 [#sdk-integrations]
+
+### SDK 与框架 Base URL 速查表
+
+| SDK / 框架 | 协议 | Base URL 写法 | 是否带版本后缀 |
+|---|---|---|---|
+| Python `google-genai` | Gemini 原生 | `https://api.lmuai.com` | **不带** `/v1beta` |
+| JS / TS `@google/genai` | Gemini 原生 | `https://api.lmuai.com` | **不带** `/v1beta` |
+| Vercel AI SDK `@ai-sdk/google` | Gemini 原生 | `https://api.lmuai.com/v1beta` | **必须带** `/v1beta` |
+| LangChain `langchain-google-genai` | Gemini 原生 | `https://api.lmuai.com` | **不带** `/v1beta` |
+| LiteLLM（`gemini/...`） | Gemini 原生 | `https://api.lmuai.com` | 默认不带（若网关版本要求再试 `/v1beta`） |
+| OpenAI SDK（Python / Node） | OpenAI 兼容 | `https://api.lmuai.com/v1` | **必须带** `/v1` |
+| `curl` / 原始 HTTP | Gemini 原生 | `https://api.lmuai.com/v1beta/models/{model}:generateContent` | 写完整路径 |
+
+---
+
+### 1. Python 官方 SDK（`google-genai`）
+
+```bash
+pip install google-genai
+```
+
+```python
+from google import genai
+from google.genai import types
+
+client = genai.Client(
+    api_key="sk-替换为你的灵眸密钥",
+    http_options=types.HttpOptions(
+        base_url="https://api.lmuai.com",
+    ),
+)
+
+response = client.models.generate_content(
+    model="gemini-3.8-flash",
+    contents="用一句话解释什么是 MCP 协议。",
+)
+print(response.text)
+```
+
+---
+
+### 2. Node.js / TypeScript 官方 SDK（`@google/genai`）
+
+```bash
+npm install @google/genai
+```
+
+```typescript
+import { GoogleGenAI } from '@google/genai';
+
+const ai = new GoogleGenAI({
+  apiKey: 'sk-替换为你的灵眸密钥',
+  httpOptions: {
+    baseUrl: 'https://api.lmuai.com',
+  },
+});
+
+const response = await ai.models.generateContent({
+  model: 'gemini-3.8-flash',
+  contents: '用一句话解释什么是 MCP 协议。',
+});
+
+console.log(response.text);
+```
+
+---
+
+### 3. Vercel AI SDK（`@ai-sdk/google`）
+
+```bash
+npm install ai @ai-sdk/google
+```
+
+```typescript
+import { createGoogleGenerativeAI } from '@ai-sdk/google';
+import { generateText } from 'ai';
+
+const google = createGoogleGenerativeAI({
+  apiKey: 'sk-替换为你的灵眸密钥',
+  baseURL: 'https://api.lmuai.com/v1beta', // 注意此处需要带 /v1beta
+});
+
+const { text } = await generateText({
+  model: google('gemini-3.8-flash'),
+  prompt: '用一句话解释什么是 MCP 协议。',
+});
+
+console.log(text);
+```
+
+---
+
+### 4. LangChain（`langchain-google-genai`）
+
+```bash
+pip install langchain-google-genai
+```
+
+```python
+from langchain_google_genai import ChatGoogleGenerativeAI
+
+llm = ChatGoogleGenerativeAI(
+    model="gemini-3.8-flash",
+    base_url="https://api.lmuai.com",
+    google_api_key="sk-替换为你的灵眸密钥",
+)
+
+resp = llm.invoke("用一句话解释什么是 MCP 协议。")
+print(resp.content)
+```
+
+---
+
+### 5. LiteLLM（Python SDK 与 Proxy）
+
+使用 `gemini/` 前缀走 Google AI Studio 风格鉴权（不要写 `vertex_ai/` 前缀，后者需要 GCP 服务账号凭证）：
+
+<Tabs items={['Python SDK', 'LiteLLM Proxy (config.yaml)']}>
+<Tab value="Python SDK">
+
+```python
+from litellm import completion
+
+resp = completion(
+    model="gemini/gemini-3.8-flash",
+    messages=[{"role": "user", "content": "你好"}],
+    api_base="https://api.lmuai.com",
+    api_key="sk-替换为你的灵眸密钥",
+)
+print(resp.choices[0].message.content)
+```
+
+</Tab>
+<Tab value="LiteLLM Proxy (config.yaml)">
+
+```yaml
+model_list:
+  - model_name: gemini-3.8-flash
+    litellm_params:
+      model: gemini/gemini-3.8-flash
+      api_base: "https://api.lmuai.com"
+      api_key: os.environ/GEMINI_API_KEY
+```
+
+</Tab>
+</Tabs>
+
+---
+
+### 6. OpenAI SDK 调用 Gemini（兼容协议）
+
+已有代码库基于 OpenAI SDK 时，无需改写协议代码，直接换模型 ID 即可调用 Gemini：
+
+```python
+from openai import OpenAI
+
+client = OpenAI(
+    base_url="https://api.lmuai.com/v1",
+    api_key="sk-替换为你的灵眸密钥",
+)
+
+resp = client.chat.completions.create(
+    model="gemini-3.8-flash",
+    messages=[{"role": "user", "content": "用一句话解释什么是 MCP 协议。"}],
+)
+print(resp.choices[0].message.content)
+```
+
+---
+
+### 7. 原生 REST / `curl` 调用
+
+<Tabs items={['非流式（generateContent）', '流式（streamGenerateContent）']}>
+<Tab value="非流式（generateContent）">
+
+```bash
+curl -X POST \
+  'https://api.lmuai.com/v1beta/models/gemini-3.8-flash:generateContent' \
+  -H 'x-goog-api-key: sk-替换为你的灵眸密钥' \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "contents": [{
+      "role": "user",
+      "parts": [{"text": "用一句话解释什么是 MCP 协议。"}]
+    }]
+  }'
+```
+
+</Tab>
+<Tab value="流式（streamGenerateContent）">
+
+```bash
+curl -N -X POST \
+  'https://api.lmuai.com/v1beta/models/gemini-3.8-flash:streamGenerateContent?alt=sse' \
+  -H 'x-goog-api-key: sk-替换为你的灵眸密钥' \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "contents": [{
+      "role": "user",
+      "parts": [{"text": "用一句话解释什么是 MCP 协议。"}]
+    }]
+  }'
+```
+
+</Tab>
+</Tabs>
+
+---
+
+## 五、常见问题与排错速查
+
+| 现象 | 常见原因 | 处理方式 |
+|---|---|---|
+| `404 Not Found` | Base URL 版本后缀填错（如给 `google-genai` / Gemini CLI 多加了 `/v1beta`，或给 `@ai-sdk/google` 漏加了 `/v1beta`，或给 OpenAI SDK 漏加了 `/v1`） | 对照上方「SDK 与框架 Base URL 速查表」核对后缀 |
+| `401 Unauthorized` | 密钥填写错误，或原生接口误删了 `x-goog-api-key` 请求头 | 核对 `sk-` 密钥状态；Gemini 原生推荐 `x-goog-api-key` 请求头 |
+| 模型不可用 / `No available accounts` | 当前 API Key 所属分组未挂载目标 Gemini 模型 | 前往控制台「可用模型」核对分组范围，或切换含 Gemini 的分组密钥 |
+| Agent 多步工具调用失败或循环异常 | OpenAI 兼容层转换丢失部分 Gemini 原生思维签名 / 工具结构 | 优先切换为工具的 **Gemini 原生协议** 模式 |
+| 需要联网搜索或生图 | 联网搜索与图片生成依赖原生参数 | 联网搜索见 [Gemini 联网搜索 API](/docs/api/gemini-search)，生图见 [Gemini 生图 API](/docs/api/gemini-image) |
+
+更多协议细节见 [接入协议](../guide/api-protocols)，常见错误码见 [错误码速查](../guide/errors)。

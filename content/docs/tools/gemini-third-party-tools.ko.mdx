@@ -1,0 +1,470 @@
+---
+title: 에이전트 도구 및 SDK의 서드파티 Gemini API
+seoTitle: "Antigravity, 에이전트 도구 및 SDK에서 서드파티 Gemini API 사용하기"
+description: LMU AI 서드파티 Gemini API를 Google Antigravity, OpenCode, Cline / Roo Code / Kilo Code, Cherry Studio, Cursor 및 google-genai, @google/genai, Vercel AI SDK, LangChain, LiteLLM 등 SDK에 연결하는 완벽 가이드.
+ogDescription: 코딩 에이전트와 SDK 전반에 LMU AI 서드파티 Gemini API 연결 — 네이티브 v1beta vs OpenAI 호환 라우팅, Antigravity 지원 현황 및 우회 방법, OpenCode / Cline / Roo Code / Cherry Studio 설정, Python / TypeScript / LangChain / LiteLLM 코드 스니펫.
+keywords:
+  - 서드파티 Gemini API
+  - Gemini API 코딩 에이전트
+  - Antigravity 서드파티 API
+  - Antigravity BYOK
+  - OpenCode Gemini 설정
+  - Cline Gemini 커스텀 Base URL
+  - Roo Code Gemini 프록시
+  - Kilo Code Gemini
+  - google-genai base_url
+  - "@google/genai httpOptions"
+  - "@ai-sdk/google baseURL"
+  - langchain-google-genai base_url
+  - LiteLLM Gemini api_base
+alternateNames:
+  - 서드파티 Gemini API 설정 가이드
+  - Gemini 에이전트 도구 및 SDK 연동
+  - Antigravity에서 서드파티 Gemini API 사용
+faq:
+  - q: Google Antigravity(IDE / CLI)를 서드파티 Gemini API에 직접 연결할 수 있나요?
+    a: "내장 에이전트에서는 직접 연결할 수 없습니다. Antigravity IDE, Antigravity 2.0 및 agy CLI는 내장 모델을 Google OAuth(또는 Antigravity Enterprise Gateway)로 인증하며 BYOK나 GOOGLE_GEMINI_BASE_URL 같은 커스텀 Base URL을 기본 지원하지 않습니다. Antigravity IDE는 VS Code 기반이므로 통합 터미널에서 Gemini CLI를 실행하거나 Cline, Roo Code, Kilo Code 같은 VS Code 에이전트 확장을 설치해 LMU AI를 지정할 수 있습니다."
+  - q: 네이티브 Gemini 프로토콜과 OpenAI 호환 프로토콜 중 무엇을 선택해야 하나요?
+    a: "클라이언트가 커스텀 Gemini Base URL을 지원한다면 가급적 네이티브 Gemini v1beta 프로토콜을 우선 사용하세요. 멀티턴 사고 서명(thought signatures), 도구 호출, 멀티모달 입력, Google Search 그라운딩 메타데이터가 그대로 보존됩니다. 클라이언트에 커스텀 Gemini 호스트 입력란이 없을 때는 OpenAI 호환 엔드포인트(https://api.lmuai.com/v1)를 사용하세요."
+  - q: 왜 어떤 SDK는 https://api.lmuai.com을 쓰고 어떤 SDK는 https://api.lmuai.com/v1beta가 필요한가요?
+    a: "SDK가 /v1beta를 자체적으로 덧붙이는지 여부에 따라 다릅니다. Google 공식 SDK(Python google-genai, JS @google/genai, Gemini CLI)와 langchain-google-genai는 /v1beta를 자동으로 붙이므로 접미사 없이 https://api.lmuai.com만 전달합니다. Vercel AI SDK(@ai-sdk/google)와 OpenCode의 @ai-sdk/google 제공업체는 /v1beta를 baseURL의 일부로 취급하므로 https://api.lmuai.com/v1beta를 전달해야 합니다."
+  - q: OpenAI SDK로 LMU AI의 Gemini 모델을 직접 호출할 수 있나요?
+    a: "네. base_url을 https://api.lmuai.com/v1로, api_key를 LMU AI sk- 키로, model을 gemini-3.1-pro-preview 또는 gemini-3.8-flash 같은 사용 가능한 Gemini 모델 ID로 설정하세요. 구조화된 Google Search 그라운딩 인용이나 네이티브 Gemini 이미지 생성이 필요하다면 네이티브 Gemini 엔드포인트를 사용하세요."
+  - q: Cline이나 Roo Code의 다단계 에이전트 루프에서 도구 호출이 깨지면 어떻게 해야 하나요?
+    a: "OpenAI 호환 경로를 사용 중인데 도구 인자가 누락되거나 다단계 추론이 깨진다면, 네이티브 Google Gemini 제공업체로 전환하고 Use custom base URL을 https://api.lmuai.com으로 설정해 네이티브 사고 서명과 도구 스키마가 보존되도록 하세요."
+---
+
+LMU AI는 **Gemini 네이티브 `v1beta` 프로토콜**과 **OpenAI 호환 `/v1` 프로토콜**을 모두 지원합니다. Gemini가 활성화된 그룹의 `sk-` API 키 하나로 터미널 에이전트, IDE 확장, 데스크톱 앱, 애플리케이션 SDK 전반에서 사용할 수 있습니다.
+
+<CN>
+
+<Callout type="info" title="중국 사이트 안내: 키 그룹에 Gemini가 포함되어 있는지 확인하세요">
+
+중국 사이트 콘솔에는 기본적으로 중국어 모델 그룹이 표시됩니다. API 키의 그룹에 Gemini 모델이 포함되어 있지 않다면 국제 사이트에서 Gemini가 활성화된 그룹으로 키를 생성하세요(계정, 키, 잔액은 두 사이트 간에 공유됩니다).
+
+</Callout>
+
+</CN>
+
+---
+
+## 1. 올바른 프로토콜과 Base URL 선택하기
+
+도구와 SDK마다 기대하는 URL 경로 접미사가 다릅니다 — 이 부분을 잘못 지정하는 것이 `404` 오류의 가장 흔한 원인입니다. 먼저 올바른 프로토콜을 선택하세요:
+
+| 구분 | Gemini 네이티브 프로토콜(권장) | OpenAI 호환 프로토콜(범용 폴백) |
+|---|---|---|
+| **일반적인 Base URL** | `https://api.lmuai.com` (일부 SDK는 `/v1beta` 필요; 아래 표 참조) | `https://api.lmuai.com/v1` (`/v1` **필수 포함**) |
+| **인증 헤더** | `x-goog-api-key: sk-...` (Bearer도 허용) | `Authorization: Bearer sk-...` |
+| **장점** | 네이티브 멀티턴 도구 호출, 사고 서명(thought signatures), 멀티모달 입력, 검색 그라운딩 메타데이터, 네이티브 이미지 생성을 그대로 유지 | 커스텀 Gemini 호스트 입력란이 없는 거의 모든 에디터와 클라이언트에서 즉시 지원 |
+| **대표 도구** | Gemini CLI, Google GenAI SDK, Vercel AI SDK, OpenCode(`@ai-sdk/google`), Roo Code / Kilo Code(네이티브 모드), Cherry Studio | Cursor, Trae, Cline / Roo Code / Kilo Code(OpenAI 호환 모드), Chatbox, Hermes Agent, Crush, OpenAI SDK |
+
+**자주 쓰는 사용 가능한 Gemini 모델 ID**(전체 목록은 [모델 목록](../guide/models) 참조):
+
+- Flagship: `gemini-3.1-pro-preview`
+- Fast: `gemini-3.8-flash`, `gemini-3.7-flash`, `gemini-3.6-flash`
+- Lite: `gemini-3.5-flash-lite`
+
+---
+
+## 2. Google Antigravity(IDE / 데스크톱 / CLI): 현재 지원 현황 및 우회 방법
+
+많은 사용자가 **Google Antigravity**(Antigravity IDE, Antigravity 2.0 또는 `agy` CLI)에 서드파티 Gemini API 키를 직접 연결할 수 있는지 묻습니다. 확인된 동작은 다음과 같습니다:
+
+<Callout type="warn" title="Antigravity의 내장 에이전트는 네이티브 BYOK 또는 커스텀 Base URL을 지원하지 않습니다">
+
+- Antigravity IDE, Antigravity 2.0 및 `agy` CLI의 내장 에이전트 채팅과 Tab 자동 완성은 Google 계정 OAuth(또는 엔터프라이즈 배포의 Google Cloud Antigravity Enterprise Gateway)를 통해 인증됩니다. 내장 에이전트용 네이티브 BYOK 입력란이나 커스텀 서드파티 엔드포인트는 제공되지 않습니다.
+- 셸에 `GOOGLE_GEMINI_BASE_URL`을 설정해도 Antigravity 내장 에이전트 트래픽은 리디렉션되지 **않습니다**.
+
+</Callout>
+
+**Antigravity IDE** 내부에서 작업하면서 LMU AI의 서드파티 Gemini API를 사용하고 싶다면, 현재 다음 세 가지 실용적인 방법이 동작합니다:
+
+### 방법 1: Antigravity 통합 터미널에서 Gemini CLI 실행(가장 직접적)
+
+Antigravity IDE의 통합 터미널(`` Ctrl + ` ``)을 열고 LMU AI로 설정된 [Gemini CLI](./gemini-cli)를 실행하세요:
+
+1. [Gemini CLI 설정 가이드](./gemini-cli)에 따라 `~/.gemini/.env`(`GOOGLE_GEMINI_BASE_URL=https://api.lmuai.com` + `GEMINI_API_KEY`) 및 `~/.gemini/settings.json`을 구성합니다
+2. 통합 터미널에서 `gemini`를 실행해 워크스페이스 내에서 에이전트 편집 및 작업을 직접 수행합니다
+
+### 방법 2: Antigravity IDE에 VS Code 에이전트 확장 설치
+
+Antigravity IDE는 VS Code 기반이므로 VS Code 확장을 지원합니다:
+
+1. 확장 패널(`Cmd+Shift+X` / `Ctrl+Shift+X`)을 열고 **Cline**, **Roo Code** 또는 **Kilo Code**를 설치합니다
+2. 내장 마켓플레이스(Open VSX)에 확장이 없다면 `.vsix` 패키지를 다운로드한 뒤 확장 패널의 `…` 메뉴에서 **Install from VSIX**를 선택합니다
+3. 아래 [Cline / Roo Code / Kilo Code](#cline-roo-code-kilo-code) 설정을 사용해 확장이 `https://api.lmuai.com`과 `sk-` 키를 가리키도록 지정합니다
+
+> Antigravity IDE 내부에서 Claude / 중국어 모델 에이전트를 실행하려면 [Claude Code 확장](./claude-code-vscode)을 설치할 수도 있습니다.
+
+### 방법 3: Antigravity MCP 서버 또는 스크립트에서 서드파티 Gemini SDK 호출
+
+Antigravity가 호출하는 커스텀 MCP 서버, 헬퍼 스크립트 또는 스킬을 제작할 때는 `https://api.lmuai.com`을 가리키도록 설정한 공식 `google-genai`, `@google/genai` 또는 `openai` SDK를 사용하세요([섹션 4: 서드파티 API 및 SDK](#sdk-integrations) 참조).
+
+---
+
+## 3. 서드파티 에이전트 도구
+
+### Gemini CLI
+
+Google의 오픈소스 터미널 에이전트는 `GOOGLE_GEMINI_BASE_URL`과 `GEMINI_API_KEY`를 기본 지원합니다. 설치, macOS / Linux / Windows / CC Switch 설정 및 문제 해결은 전용 [Gemini CLI 가이드](./gemini-cli)를 참조하세요.
+
+최소 `~/.gemini/.env` 및 `~/.gemini/settings.json`:
+
+```dotenv
+GOOGLE_GEMINI_BASE_URL=https://api.lmuai.com
+GEMINI_API_KEY=sk-replace-with-your-lmuai-key
+GEMINI_MODEL=gemini-3.1-pro-preview
+```
+
+```json
+{
+  "security": {
+    "auth": {
+      "selectedType": "gemini-api-key"
+    }
+  }
+}
+```
+
+---
+
+### OpenCode
+
+OpenCode는 네이티브 `@ai-sdk/google` 제공업체 또는 OpenAI 호환 제공업체를 통해 Gemini를 지원합니다. `~/.config/opencode/opencode.json`을 편집하세요(전체 [OpenCode 가이드](./opencode) 참조):
+
+<Tabs items={['Gemini 네이티브 (@ai-sdk/google, 권장)', 'OpenAI 호환']}>
+<Tab value="Gemini 네이티브 (@ai-sdk/google, 권장)">
+
+```json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "provider": {
+    "google": {
+      "npm": "@ai-sdk/google",
+      "name": "LMU AI Gemini",
+      "options": {
+        "baseURL": "https://api.lmuai.com/v1beta",
+        "apiKey": "sk-replace-with-your-lmuai-key"
+      },
+      "models": {
+        "gemini-3.1-pro-preview": { "name": "Gemini 3.1 Pro Preview" },
+        "gemini-3.8-flash": { "name": "Gemini 3.8 Flash" }
+      }
+    }
+  }
+}
+```
+
+<Callout type="warn" title="여기서는 /v1beta 접미사를 포함하세요">
+
+`@ai-sdk/google`은 `baseURL`의 일부로 `/v1beta`를 기대하므로 `https://api.lmuai.com/v1beta`로 설정하세요.
+
+</Callout>
+
+</Tab>
+<Tab value="OpenAI 호환">
+
+```json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "provider": {
+    "lmuai-gemini": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "LMU AI Gemini (OpenAI)",
+      "options": {
+        "baseURL": "https://api.lmuai.com/v1",
+        "apiKey": "sk-replace-with-your-lmuai-key"
+      },
+      "models": {
+        "gemini-3.1-pro-preview": { "name": "Gemini 3.1 Pro Preview" },
+        "gemini-3.8-flash": { "name": "Gemini 3.8 Flash" }
+      }
+    }
+  }
+}
+```
+
+</Tab>
+</Tabs>
+
+---
+
+### Cline / Roo Code / Kilo Code [#cline-roo-code-kilo-code]
+
+VS Code, Antigravity IDE, Cursor, Trae 및 JetBrains에서 동작합니다([IDEA Kilo Code](./kilo-code-idea) 참조).
+
+<Tabs items={['OpenAI Compatible (가장 안정적)', 'Google Gemini 네이티브 (도구 호출에 최적)']}>
+<Tab value="OpenAI Compatible (가장 안정적)">
+
+최신 클라이언트 릴리스에서 네이티브 제공업체의 커스텀 Base URL 입력란이 숨겨지거나 생략된 경우 **OpenAI Compatible**이 가장 안정적인 선택입니다:
+
+| 항목 | 값 |
+|---|---|
+| **API Provider** | `OpenAI Compatible` |
+| **Base URL** | `https://api.lmuai.com/v1` |
+| **API Key** | 본인의 LMU AI `sk-` 키 |
+| **Model ID** | `gemini-3.1-pro-preview` 또는 `gemini-3.8-flash` |
+
+</Tab>
+<Tab value="Google Gemini 네이티브 (도구 호출에 최적)">
+
+사용 중인 확장 버전에 **Google Gemini** 제공업체 아래 커스텀 Base URL 입력란이 있다면, 멀티턴 사고 서명과 네이티브 함수 호출을 유지하기 위해 이 방식을 우선 사용하세요:
+
+| 항목 | 값 |
+|---|---|
+| **API Provider** | `Google Gemini` |
+| **Google Gemini API Key** | 본인의 LMU AI `sk-` 키 |
+| **Use custom base URL** | 체크 |
+| **Base URL** | `https://api.lmuai.com` (`/v1beta` 없음) |
+| **Model** | `gemini-3.1-pro-preview` 또는 `gemini-3.8-flash` |
+
+</Tab>
+</Tabs>
+
+---
+
+### Cursor / Trae
+
+Cursor와 Trae는 **OpenAI 호환 프로토콜**을 통해 서드파티 모델에 연결합니다([Cursor](./cursor) 및 [Trae](./trae) 참조):
+
+- **Base URL**: `https://api.lmuai.com/v1`
+- **API Key**: 본인의 LMU AI `sk-` 키
+- **Custom Model IDs**: `gemini-3.1-pro-preview` 및 `gemini-3.8-flash` 추가
+
+> Cursor에서 커스텀 서드파티 엔드포인트는 **Chat / Plan** 패널에만 적용되며, Composer와 Tab 자동 완성은 Cursor 공식 백엔드를 그대로 사용합니다.
+
+---
+
+### Cherry Studio / Chatbox / Hermes Agent / Crush
+
+| 클라이언트 | 구성 방법 | Base URL / API 호스트 | 전체 가이드 |
+|---|---|---|---|
+| **Cherry Studio** | `Gemini` 제공업체(또는 `OpenAI` 호환 제공업체) 추가 | Gemini는 `https://api.lmuai.com`, OpenAI 호환은 `https://api.lmuai.com/v1` | [Cherry Studio](./cherry) |
+| **Chatbox** | 커스텀 OpenAI 호환 제공업체를 추가하고 Gemini 모델 ID 입력 | `https://api.lmuai.com/v1` | [Chatbox](./chatbox) |
+| **Hermes Agent** | `~/.hermes/config.yaml`의 `model`을 `gemini-3.1-pro-preview` 또는 `gemini-3.8-flash`로 설정 | `https://api.lmuai.com/v1` | [Hermes Agent](./hermes) |
+| **Crush** | `crushrc`에서 `--type openai-compat` 사용 후 `model add`로 Gemini ID 등록 | `https://api.lmuai.com/v1` | [Crush](./crush) |
+
+---
+
+## 4. 서드파티 API 및 주요 SDK [#sdk-integrations]
+
+### SDK Base URL 요약표
+
+| SDK / 프레임워크 | 프로토콜 | Base URL | 버전 접미사 |
+|---|---|---|---|
+| Python `google-genai` | Gemini 네이티브 | `https://api.lmuai.com` | `/v1beta` **없음** |
+| JS / TS `@google/genai` | Gemini 네이티브 | `https://api.lmuai.com` | `/v1beta` **없음** |
+| Vercel AI SDK `@ai-sdk/google` | Gemini 네이티브 | `https://api.lmuai.com/v1beta` | `/v1beta` **필수** |
+| LangChain `langchain-google-genai` | Gemini 네이티브 | `https://api.lmuai.com` | `/v1beta` **없음** |
+| LiteLLM(`gemini/...`) | Gemini 네이티브 | `https://api.lmuai.com` | 기본 생략(구버전에서 필요한 경우에만 `/v1beta` 시도) |
+| OpenAI SDK(Python / Node) | OpenAI 호환 | `https://api.lmuai.com/v1` | `/v1` **필수** |
+| `curl` / 원시 HTTP | Gemini 네이티브 | `https://api.lmuai.com/v1beta/models/{model}:generateContent` | 전체 경로 |
+
+---
+
+### 1. Python 공식 SDK(`google-genai`)
+
+```bash
+pip install google-genai
+```
+
+```python
+from google import genai
+from google.genai import types
+
+client = genai.Client(
+    api_key="sk-replace-with-your-lmuai-key",
+    http_options=types.HttpOptions(
+        base_url="https://api.lmuai.com",
+    ),
+)
+
+response = client.models.generate_content(
+    model="gemini-3.8-flash",
+    contents="Explain MCP in one sentence.",
+)
+print(response.text)
+```
+
+---
+
+### 2. Node.js / TypeScript 공식 SDK(`@google/genai`)
+
+```bash
+npm install @google/genai
+```
+
+```typescript
+import { GoogleGenAI } from '@google/genai';
+
+const ai = new GoogleGenAI({
+  apiKey: 'sk-replace-with-your-lmuai-key',
+  httpOptions: {
+    baseUrl: 'https://api.lmuai.com',
+  },
+});
+
+const response = await ai.models.generateContent({
+  model: 'gemini-3.8-flash',
+  contents: 'Explain MCP in one sentence.',
+});
+
+console.log(response.text);
+```
+
+---
+
+### 3. Vercel AI SDK(`@ai-sdk/google`)
+
+```bash
+npm install ai @ai-sdk/google
+```
+
+```typescript
+import { createGoogleGenerativeAI } from '@ai-sdk/google';
+import { generateText } from 'ai';
+
+const google = createGoogleGenerativeAI({
+  apiKey: 'sk-replace-with-your-lmuai-key',
+  baseURL: 'https://api.lmuai.com/v1beta', // 여기서는 /v1beta가 필수
+});
+
+const { text } = await generateText({
+  model: google('gemini-3.8-flash'),
+  prompt: 'Explain MCP in one sentence.',
+});
+
+console.log(text);
+```
+
+---
+
+### 4. LangChain(`langchain-google-genai`)
+
+```bash
+pip install langchain-google-genai
+```
+
+```python
+from langchain_google_genai import ChatGoogleGenerativeAI
+
+llm = ChatGoogleGenerativeAI(
+    model="gemini-3.8-flash",
+    base_url="https://api.lmuai.com",
+    google_api_key="sk-replace-with-your-lmuai-key",
+)
+
+resp = llm.invoke("Explain MCP in one sentence.")
+print(resp.content)
+```
+
+---
+
+### 5. LiteLLM(Python SDK 및 Proxy)
+
+AI Studio 방식의 API 키 인증에는 `gemini/` 모델 접두사를 사용하세요(GCP 서비스 계정 자격 증명이 필요한 `vertex_ai/`는 사용하지 마세요):
+
+<Tabs items={['Python SDK', 'LiteLLM Proxy (config.yaml)']}>
+<Tab value="Python SDK">
+
+```python
+from litellm import completion
+
+resp = completion(
+    model="gemini/gemini-3.8-flash",
+    messages=[{"role": "user", "content": "Hello"}],
+    api_base="https://api.lmuai.com",
+    api_key="sk-replace-with-your-lmuai-key",
+)
+print(resp.choices[0].message.content)
+```
+
+</Tab>
+<Tab value="LiteLLM Proxy (config.yaml)">
+
+```yaml
+model_list:
+  - model_name: gemini-3.8-flash
+    litellm_params:
+      model: gemini/gemini-3.8-flash
+      api_base: "https://api.lmuai.com"
+      api_key: os.environ/GEMINI_API_KEY
+```
+
+</Tab>
+</Tabs>
+
+---
+
+### 6. OpenAI SDK로 Gemini 호출(호환 모드)
+
+코드베이스가 이미 OpenAI SDK를 사용 중이라면 클라이언트 코드를 바꾸지 않고도 Gemini 모델을 직접 호출할 수 있습니다:
+
+```python
+from openai import OpenAI
+
+client = OpenAI(
+    base_url="https://api.lmuai.com/v1",
+    api_key="sk-replace-with-your-lmuai-key",
+)
+
+resp = client.chat.completions.create(
+    model="gemini-3.8-flash",
+    messages=[{"role": "user", "content": "Explain MCP in one sentence."}],
+)
+print(resp.choices[0].message.content)
+```
+
+---
+
+### 7. 네이티브 REST / `curl`
+
+<Tabs items={['비스트리밍 (generateContent)', '스트리밍 (streamGenerateContent)']}>
+<Tab value="비스트리밍 (generateContent)">
+
+```bash
+curl -X POST \
+  'https://api.lmuai.com/v1beta/models/gemini-3.8-flash:generateContent' \
+  -H 'x-goog-api-key: sk-replace-with-your-lmuai-key' \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "contents": [{
+      "role": "user",
+      "parts": [{"text": "Explain MCP in one sentence."}]
+    }]
+  }'
+```
+
+</Tab>
+<Tab value="스트리밍 (streamGenerateContent)">
+
+```bash
+curl -N -X POST \
+  'https://api.lmuai.com/v1beta/models/gemini-3.8-flash:streamGenerateContent?alt=sse' \
+  -H 'x-goog-api-key: sk-replace-with-your-lmuai-key' \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "contents": [{
+      "role": "user",
+      "parts": [{"text": "Explain MCP in one sentence."}]
+    }]
+  }'
+```
+
+</Tab>
+</Tabs>
+
+---
+
+## 5. 문제 해결
+
+| 증상 | 일반적인 원인 | 해결 방법 |
+|---|---|---|
+| `404 Not Found` | 잘못된 Base URL 접미사(예: `google-genai` / Gemini CLI에 `/v1beta` 추가, `@ai-sdk/google`에서 `/v1beta` 누락, OpenAI SDK에서 `/v1` 누락) | 위의 SDK Base URL 요약표와 접미사를 일치시키세요 |
+| `401 Unauthorized` | 유효하지 않은 키 또는 네이티브 요청에 `x-goog-api-key` 헤더 누락 | 콘솔에서 `sk-` 키를 확인하고 Gemini 네이티브 호출 시 `x-goog-api-key`를 전송하세요 |
+| 모델 사용 불가 / `No available accounts` | 키의 그룹에 요청한 Gemini 모델이 포함되지 않음 | 콘솔의 **Available Models**를 확인하거나 Gemini가 활성화된 그룹 키로 전환하세요 |
+| 코딩 에이전트에서 다단계 도구 호출 실패 | OpenAI 호환 변환 과정에서 네이티브 Gemini 사고 서명이나 도구 스키마가 손실됨 | 확장/도구를 **네이티브 Google Gemini** 제공업체 모드로 전환하세요 |
+| 웹 검색 그라운딩 또는 이미지 생성 필요 | 두 기능 모두 네이티브 Gemini 요청 필드에 의존함 | [Gemini 웹 검색 API](/ko/docs/api/gemini-search) 및 [Gemini Image API](/ko/docs/api/gemini-image)를 참조하세요 |
+
+전체 프로토콜 규칙은 [API 프로토콜](../guide/api-protocols), HTTP 상태 코드는 [오류 코드](../guide/errors)를 참조하세요.

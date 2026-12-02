@@ -1,0 +1,286 @@
+---
+title: Gemini CLI
+seoTitle: "Gemini CLI com uma API Gemini de terceiros: configuração de GOOGLE_GEMINI_BASE_URL"
+description: Conecte o Gemini CLI oficial do Google (@google/gemini-cli) à API Gemini de terceiros da LMU AI via GOOGLE_GEMINI_BASE_URL e GEMINI_API_KEY no macOS, Linux, Windows ou CC Switch.
+ogDescription: Guia passo a passo para conectar o Gemini CLI à API Gemini de terceiros da LMU AI usando ~/.gemini/.env, settings.json, variáveis de ambiente ou CC Switch, com troca de modelos e troubleshooting de 404/401.
+keywords:
+  - Gemini CLI
+  - Gemini CLI custom base URL
+  - API Gemini de terceiros no Gemini CLI
+  - GOOGLE_GEMINI_BASE_URL
+  - GEMINI_API_KEY
+  - proxy do Gemini CLI
+  - "@google/gemini-cli"
+  - Gemini CLI settings.json
+  - Gemini CLI CC Switch
+  - gemini-3.1-pro-preview
+  - gemini-3.8-flash
+alternateNames:
+  - Conectar Gemini CLI à LMU AI
+  - Endpoint personalizado do Gemini CLI
+  - Configuração de relay do Google Gemini CLI
+faq:
+  - q: "Como conecto o Gemini CLI a uma API Gemini de terceiros?"
+    a: "Depois de instalar @google/gemini-cli, coloque GOOGLE_GEMINI_BASE_URL=https://api.lmuai.com e GEMINI_API_KEY=<sua chave sk-> em ~/.gemini/.env e defina security.auth.selectedType como gemini-api-key em ~/.gemini/settings.json. O Gemini CLI passará a chamar a LMU AI pelo protocolo nativo do Gemini."
+  - q: "GOOGLE_GEMINI_BASE_URL deve incluir /v1beta ou /v1?"
+    a: "Não. Use apenas o host raiz https://api.lmuai.com. O Gemini CLI usa o SDK Google GenAI, que adiciona /v1beta/models/... automaticamente; adicionar /v1beta causa caminhos duplicados e erros 404."
+  - q: "Por que o Gemini CLI ainda pede para eu entrar com uma conta do Google (OAuth)?"
+    a: "Confirme que ~/.gemini/settings.json define security.auth.selectedType como gemini-api-key e que GEMINI_API_KEY está carregada. Se você entrou com OAuth antes, execute /auth dentro do CLI e mude para Use Gemini API Key."
+  - q: "Por que as requisições ainda falham na autenticação ou vão para o endpoint padrão do Google?"
+    a: "Verifique se há variáveis de shell conflitantes como GOOGLE_API_KEY ou GOOGLE_GENAI_USE_VERTEXAI. Essas variáveis podem sobrescrever GEMINI_API_KEY / GOOGLE_GEMINI_BASE_URL ou forçar o modo Vertex AI; remova-as com unset e reinicie o terminal."
+  - q: "Como seleciono ou troco de modelo no Gemini CLI?"
+    a: "A precedência da maior para a menor é a flag do CLI (gemini -m gemini-3.8-flash), a variável de ambiente GEMINI_MODEL e model.name em ~/.gemini/settings.json. Você também pode executar /model dentro de uma sessão interativa."
+---
+
+O **Gemini CLI** (`@google/gemini-cli`) é o agente de programação de código aberto para terminal do Google, com edição de arquivos, execução de shell, pesquisa, ferramentas MCP e scripts não interativos.
+
+Ao definir `GOOGLE_GEMINI_BASE_URL` e `GEMINI_API_KEY`, você pode direcionar o Gemini CLI diretamente ao endpoint nativo `v1beta` do Gemini na LMU AI sem fazer login em uma conta do Google.
+
+<CN>
+
+<Callout type="info" title="Nota do site doméstico: confirme se o grupo da sua chave inclui o Gemini">
+
+O console doméstico exibe grupos de modelos chineses por padrão. Se o grupo da sua chave de API não incluir modelos Gemini, crie uma chave em um grupo com Gemini habilitado no site internacional (sua conta, chaves e saldo são compartilhados entre ambos os sites).
+
+</Callout>
+
+</CN>
+
+---
+
+## Pré-requisitos
+
+Antes de começar, certifique-se de ter:
+
+1. **Node.js 20 ou superior** (verifique com `node -v`)
+2. Uma chave de API `sk-` da LMU AI cujo grupo ofereça suporte a modelos Gemini (veja [Primeiros passos](../guide/getting-started))
+3. IDs de modelos Gemini confirmados na página **Modelos Disponíveis** do console, como `gemini-3.1-pro-preview` ou `gemini-3.8-flash` (lista completa em [Galeria de Modelos](../guide/models))
+
+---
+
+## Passo 1: Instalar o Gemini CLI
+
+Escolha o método de instalação adequado ao seu sistema:
+
+<Tabs items={['NPM (multiplataforma, recomendado)', 'Homebrew (macOS / Linux)', 'Executar sem instalar']}>
+<Tab value="NPM (multiplataforma, recomendado)">
+
+```bash
+npm install -g @google/gemini-cli
+```
+
+Verifique a instalação:
+
+```bash
+gemini --version
+```
+
+</Tab>
+<Tab value="Homebrew (macOS / Linux)">
+
+```bash
+brew install gemini-cli
+gemini --version
+```
+
+</Tab>
+<Tab value="Executar sem instalar">
+
+Para experimentar sem instalação global:
+
+```bash
+npx @google/gemini-cli --version
+```
+
+</Tab>
+</Tabs>
+
+---
+
+## Passo 2: Configurar a API Gemini de terceiros
+
+Escolha qualquer um dos três métodos abaixo. O **Método 1 (arquivos de configuração persistentes)** é recomendado porque mantém o perfil global do seu shell limpo e é fácil de atualizar.
+
+### Método 1: Gravar `~/.gemini/.env` e `settings.json` (recomendado)
+
+O Gemini CLI carrega automaticamente as variáveis de ambiente de `~/.gemini/.env` (`%USERPROFILE%\.gemini\.env` no Windows), juntamente com as preferências de autenticação e modelo de `~/.gemini/settings.json`.
+
+<Tabs items={['macOS / Linux', 'Windows (PowerShell)']}>
+<Tab value="macOS / Linux">
+
+```bash
+mkdir -p ~/.gemini
+
+cat > ~/.gemini/.env << 'EOF'
+GOOGLE_GEMINI_BASE_URL=https://api.lmuai.com
+GEMINI_API_KEY=sk-replace-with-your-lmuai-key
+GEMINI_MODEL=gemini-3.1-pro-preview
+EOF
+
+cat > ~/.gemini/settings.json << 'EOF'
+{
+  "security": {
+    "auth": {
+      "selectedType": "gemini-api-key"
+    }
+  },
+  "model": {
+    "name": "gemini-3.1-pro-preview"
+  }
+}
+EOF
+```
+
+</Tab>
+<Tab value="Windows (PowerShell)">
+
+```powershell
+New-Item -ItemType Directory -Force -Path "$env:USERPROFILE\.gemini" | Out-Null
+
+@"
+GOOGLE_GEMINI_BASE_URL=https://api.lmuai.com
+GEMINI_API_KEY=sk-replace-with-your-lmuai-key
+GEMINI_MODEL=gemini-3.1-pro-preview
+"@ | Set-Content -Path "$env:USERPROFILE\.gemini\.env" -Encoding utf8
+
+@"
+{
+  "security": {
+    "auth": {
+      "selectedType": "gemini-api-key"
+    }
+  },
+  "model": {
+    "name": "gemini-3.1-pro-preview"
+  }
+}
+"@ | Set-Content -Path "$env:USERPROFILE\.gemini\settings.json" -Encoding utf8
+```
+
+</Tab>
+</Tabs>
+
+<Callout type="warn" title="Não adicione /v1beta ou /v1 à Base URL">
+
+Defina `GOOGLE_GEMINI_BASE_URL` apenas com o host raiz `https://api.lmuai.com`:
+
+- ✅ `https://api.lmuai.com` (o CLI adiciona `/v1beta/models/...` automaticamente)
+- ❌ `https://api.lmuai.com/v1beta` (resulta em `/v1beta/v1beta/...` e HTTP 404)
+- ❌ `https://api.lmuai.com/v1` (caminho compatível com OpenAI; o Gemini CLI fala o protocolo nativo do Gemini)
+
+</Callout>
+
+### Método 2: Variáveis de ambiente no shell (para CI/CD ou sessões temporárias)
+
+Para configurar apenas a sessão atual do shell ou um pipeline automatizado:
+
+<Tabs items={['macOS / Linux (zsh / bash)', 'Windows (PowerShell)']}>
+<Tab value="macOS / Linux (zsh / bash)">
+
+```bash
+export GOOGLE_GEMINI_BASE_URL="https://api.lmuai.com"
+export GEMINI_API_KEY="sk-replace-with-your-lmuai-key"
+export GEMINI_MODEL="gemini-3.1-pro-preview"
+```
+
+Para torná-las persistentes, adicione essas três linhas ao `~/.zshrc` ou `~/.bashrc` e execute `source ~/.zshrc`.
+
+</Tab>
+<Tab value="Windows (PowerShell)">
+
+```powershell
+$env:GOOGLE_GEMINI_BASE_URL = "https://api.lmuai.com"
+$env:GEMINI_API_KEY = "sk-replace-with-your-lmuai-key"
+$env:GEMINI_MODEL = "gemini-3.1-pro-preview"
+```
+
+</Tab>
+</Tabs>
+
+<Callout type="info" title="Nota de precedência">
+
+Variáveis de ambiente do shell têm precedência sobre `~/.gemini/.env`. Se editar o `.env` não surtir efeito, verifique se o seu shell já exporta algum valor antigo.
+
+</Callout>
+
+### Método 3: Gerenciar visualmente com o CC Switch
+
+Se você usa Claude Code, Codex e Gemini CLI lado a lado, o [CC Switch](./cc-switch) pode gerenciar perfis para todos eles:
+
+1. Abra o CC Switch e mude para a aba **Gemini**
+2. Clique em **Add (`+`)** e preencha:
+   - **Name**: qualquer nome de sua preferência (ex.: `LMU AI Gemini`)
+   - **Base URL**: `https://api.lmuai.com`
+   - **API Key**: sua chave `sk-`
+   - **Model**: `gemini-3.1-pro-preview` ou `gemini-3.8-flash`
+3. Salve e ative — o CC Switch grava `~/.gemini/.env` e `~/.gemini/settings.json` para você
+4. **Reinicie qualquer sessão aberta do Gemini CLI** para que as configurações atualizadas entrem em vigor
+
+---
+
+## Passo 3: Verificar e trocar modelos
+
+### Verificação de conectividade não interativa
+
+Execute um único prompt no terminal para confirmar que tudo está funcionando:
+
+```bash
+gemini -p "Reply in one short sentence confirming you are working."
+```
+
+Depois de receber a resposta, execute `gemini` dentro da pasta do seu projeto para iniciar uma sessão interativa de programação.
+
+### Escolhendo e trocando modelos
+
+Modelos de texto e multimodais do Gemini disponíveis na LMU AI:
+
+| ID do modelo | Nível | Ideal para |
+|---|---|---|
+| `gemini-3.1-pro-preview` | Flagship | Bases de código complexas, refatoração multiarquivo, análise de longo contexto |
+| `gemini-3.8-flash` | Rápido | Programação diária, perguntas e respostas rápidas, loops de agentes de alta frequência |
+| `gemini-3.7-flash` / `gemini-3.6-flash` | Rápido | Desenvolvimento geral e chat |
+| `gemini-3.5-flash-lite` | Lite | Tarefas leves em lote e automação com scripts |
+
+Precedência na seleção de modelo (da maior para a menor):
+
+1. **Flag do CLI**: `gemini -m gemini-3.8-flash`
+2. **Variável de ambiente**: `GEMINI_MODEL=gemini-3.8-flash`
+3. **Padrão no arquivo de configuração**: `model.name` em `~/.gemini/settings.json`
+4. **Comando interativo**: execute `/model` dentro de uma sessão ativa do CLI
+
+---
+
+## Solução de problemas
+
+### 1. Ainda solicita login com conta do Google (OAuth)
+
+- Verifique se `~/.gemini/settings.json` contém `"security": { "auth": { "selectedType": "gemini-api-key" } }`
+- Verifique se `GEMINI_API_KEY` está presente em `~/.gemini/.env` ou no ambiente atual do seu shell
+- Se você entrou via OAuth anteriormente, execute `/auth` dentro do Gemini CLI e selecione **Use Gemini API Key**
+
+### 2. `404 Not Found`
+
+- Verifique se `GOOGLE_GEMINI_BASE_URL` **não** termina com `/v1beta` ou `/v1` — deve ser `https://api.lmuai.com`
+- Confirme se o ID do modelo em `GEMINI_MODEL` ou `-m` está escrito corretamente e habilitado no grupo da sua chave de API
+
+### 3. `401 Unauthorized` ou o tráfego ainda vai para o host oficial do Google
+
+Verifique se há variáveis conflitantes no seu shell:
+
+```bash
+env | grep -E 'GOOGLE_|GEMINI_'
+```
+
+Se `GOOGLE_API_KEY` ou `GOOGLE_GENAI_USE_VERTEXAI=true` estiverem definidas, execute `unset GOOGLE_API_KEY GOOGLE_GENAI_USE_VERTEXAI`, remova-as do `~/.zshrc` / `~/.bashrc` e abra um novo terminal.
+
+### 4. Modelo indisponível / `No available accounts`
+
+O grupo da sua chave não inclui o modelo Gemini solicitado. Verifique **Modelos Disponíveis** no console ou troque para uma chave de grupo / chave universal que inclua o Gemini. Consulte [Códigos de Erro](../guide/errors) para mais detalhes.
+
+---
+
+## Próximos passos
+
+- Quer usar a API Gemini de terceiros no **Antigravity, OpenCode, Cline / Roo Code / Kilo Code, Cherry Studio** ou em **SDKs Python / TypeScript**? Leia o guia [API Gemini de terceiros em ferramentas de agentes e SDKs](./gemini-third-party-tools)
+- Precisa de pesquisa na web em tempo real com citações estruturadas? Consulte a [API de pesquisa na web do Gemini](/pt/docs/api/gemini-search)
+- Precisa de geração de texto-para-imagem ou edição de imagens com o Gemini? Consulte a [API de Imagem do Gemini](/pt/docs/api/gemini-image)

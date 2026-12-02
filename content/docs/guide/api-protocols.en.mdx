@@ -56,7 +56,7 @@ Getting it wrong causes 400 / 401 / 404. Before configuring a tool or writing co
 |------|----------|----------|
 | **Anthropic protocol** | `https://api.lmuai.com` | Claude Code (CLI / desktop / VS Code extension), the official `anthropic` SDK, Cherry Studio, Kilo Code with Claude / Chinese models, any Anthropic-compatible client |
 | **OpenAI Compatible** | `https://api.lmuai.com/v1` | Codex CLI, Codex App, Cursor / Cline / Roo Code / OpenCode, the official `openai` SDK, VS Code extensions with GPT, any OpenAI-compatible client |
-| **Gemini native v1beta** | `https://api.lmuai.com` | Gemini native SDK / HTTP clients, Gemini text-to-image and image-to-image, model list and `generateContent` |
+| **Gemini native v1beta** | `https://api.lmuai.com` | Gemini CLI, Gemini native SDKs (`google-genai` / `@google/genai`) & HTTP clients, Gemini text-to-image and image-to-image, model list and `generateContent` |
 
 All three protocols use the LMU AI key that starts with `sk-`:
 
@@ -213,6 +213,12 @@ Add the `google_search` tool to a `generateContent` request to search the web; t
 
 </Callout>
 
+<Callout type="info" title="Using Gemini CLI, coding agents, or SDKs?">
+
+See the [Gemini CLI setup guide](/en/docs/tools/gemini-cli) and [Third-Party Gemini API in Agent Tools & SDKs](/en/docs/tools/gemini-third-party-tools) for Antigravity, OpenCode, Cline / Roo Code / Kilo Code, Cherry Studio, and Python / TypeScript / LangChain / LiteLLM SDK examples.
+
+</Callout>
+
 ---
 
 ## Protocol and available models are two different things [#protocol-vs-models]
@@ -272,5 +278,6 @@ Once you have the protocol and Base URL right, pick the tool you want:
 - [Claude Code CLI](/en/docs/tools/claude-code) · [Desktop](/en/docs/tools/claude-code-desktop) · [VS Code extension](/en/docs/tools/claude-code-vscode)
 - [Codex CLI · Windows](/en/docs/tools/codex-cli-windows) · [Mac/Linux](/en/docs/tools/codex-cli-mac) · [Server](/en/docs/tools/codex-cli-server)
 - [Codex App desktop](/en/docs/tools/codex-app) · [VS Code / Cursor / Trae extension](/en/docs/tools/vscode-plugin)
+- [Gemini CLI](/en/docs/tools/gemini-cli) · [Third-Party Gemini API in Agent Tools & SDKs](/en/docs/tools/gemini-third-party-tools)
 - [OpenCode](/en/docs/tools/opencode) · [Cherry Studio](/en/docs/tools/cherry) · [IDEA Kilo Code](/en/docs/tools/kilo-code-idea) · [Hermes Agent](/en/docs/tools/hermes)
 - [Gemini Image API](/en/docs/api/gemini-image) · [GPT Image API](/en/docs/api/gpt-image) · [Grok Image API](/en/docs/api/grok-image) · [Gemini Batch Image API](/en/docs/api/gemini-image-batch) · [Video Generation API](/en/docs/api/video-generation) · [Gemini Web Search API](/en/docs/api/gemini-search) · [Claude Web Search API](/en/docs/api/claude-web-search)

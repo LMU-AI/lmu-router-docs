@@ -1,0 +1,286 @@
+---
+title: Gemini CLI
+seoTitle: "Gemini CLI でサードパーティ Gemini API を使う：GOOGLE_GEMINI_BASE_URL 設定ガイド"
+description: Google 公式の Gemini CLI（@google/gemini-cli）を GOOGLE_GEMINI_BASE_URL と GEMINI_API_KEY を使って LMU AI のサードパーティ Gemini API に接続する方法を、macOS、Linux、Windows、CC Switch 向けに解説します。
+ogDescription: ~/.gemini/.env、settings.json、環境変数、または CC Switch を使って Gemini CLI を LMU AI のサードパーティ Gemini API に接続する手順書。モデル切り替えや 404/401 トラブルシューティング付き。
+keywords:
+  - Gemini CLI
+  - Gemini CLI カスタム Base URL
+  - Gemini CLI サードパーティ API
+  - GOOGLE_GEMINI_BASE_URL
+  - GEMINI_API_KEY
+  - Gemini CLI プロキシ
+  - "@google/gemini-cli"
+  - Gemini CLI settings.json
+  - Gemini CLI CC Switch
+  - gemini-3.1-pro-preview
+  - gemini-3.8-flash
+alternateNames:
+  - Gemini CLI を LMU AI に接続
+  - Gemini CLI カスタムエンドポイント
+  - Google Gemini CLI 中継設定
+faq:
+  - q: Gemini CLI をサードパーティ Gemini API に接続するにはどうすればよいですか？
+    a: "@google/gemini-cli をインストールした後、~/.gemini/.env に GOOGLE_GEMINI_BASE_URL=https://api.lmuai.com と GEMINI_API_KEY=<お使いの sk- キー> を記述し、~/.gemini/settings.json の security.auth.selectedType を gemini-api-key に設定します。これで Gemini CLI はネイティブ Gemini プロトコルで LMU AI を呼び出します。"
+  - q: GOOGLE_GEMINI_BASE_URL に /v1beta や /v1 を含めるべきですか？
+    a: "いいえ。ルートホスト https://api.lmuai.com のみを指定してください。Gemini CLI は Google GenAI SDK を使用しており、/v1beta/models/... を自動的に付加するため、/v1beta を追加するとパスが重複して 404 エラーになります。"
+  - q: Gemini CLI でまだ Google アカウントでのログイン（OAuth）を求められるのはなぜですか？
+    a: "~/.gemini/settings.json で security.auth.selectedType が gemini-api-key に設定されていること、および GEMINI_API_KEY が読み込まれていることを確認してください。以前に OAuth でログインしたことがある場合は、CLI 内で /auth を実行して Use Gemini API Key に切り替えてください。"
+  - q: それでも認証に失敗したり、Google のデフォルトエンドポイントに接続されたりするのはなぜですか？
+    a: "GOOGLE_API_KEY や GOOGLE_GENAI_USE_VERTEXAI など、競合するシェル環境変数が残っていないか確認してください。これらの変数は GEMINI_API_KEY / GOOGLE_GEMINI_BASE_URL を上書きしたり、Vertex AI モードを強制したりすることがあります。unset してターミナルを再起動してください。"
+  - q: Gemini CLI でモデルを選択または切り替えるにはどうすればよいですか？
+    a: "優先順位は高い順に、CLI フラグ（gemini -m gemini-3.8-flash）、GEMINI_MODEL 環境変数、~/.gemini/settings.json の model.name です。対話セッション内で /model を実行して切り替えることもできます。"
+---
+
+**Gemini CLI**（`@google/gemini-cli`）は、ファイル編集、シェル実行、検索、MCP ツール、非対話スクリプトに対応した Google のオープンソース端末コーディングエージェントです。
+
+`GOOGLE_GEMINI_BASE_URL` と `GEMINI_API_KEY` を設定することで、Google アカウントにログインすることなく、Gemini CLI を LMU AI のネイティブ Gemini `v1beta` エンドポイントに直接ルーティングできます。
+
+<CN>
+
+<Callout type="info" title="国内サイトに関する注意：キーのグループに Gemini が含まれているか確認してください">
+
+国内サイトのコンソールでは、デフォルトで中国系モデルグループが表示されます。API キーのグループに Gemini モデルが含まれていない場合は、国際サイトで Gemini 対応グループ配下のキーを作成してください（アカウント、キー、残高は両サイト間で共通です）。
+
+</Callout>
+
+</CN>
+
+---
+
+## 前提条件
+
+始める前に、以下が揃っていることを確認してください：
+
+1. **Node.js 20 以上**（`node -v` で確認）
+2. Gemini モデルをサポートするグループの LMU AI `sk-` API キー（[クイックスタート](../guide/getting-started)を参照）
+3. コンソールの **Available Models** ページで、`gemini-3.1-pro-preview` や `gemini-3.8-flash` など対象の Gemini モデル ID を確認済みであること（全一覧は [モデル一覧](../guide/models)を参照）
+
+---
+
+## ステップ 1：Gemini CLI をインストールする
+
+お使いのシステムに合うインストール方法を選択してください：
+
+<Tabs items={['NPM（クロスプラットフォーム、推奨）', 'Homebrew（macOS / Linux）', 'インストールせずに実行']}>
+<Tab value="NPM（クロスプラットフォーム、推奨）">
+
+```bash
+npm install -g @google/gemini-cli
+```
+
+インストールを確認します：
+
+```bash
+gemini --version
+```
+
+</Tab>
+<Tab value="Homebrew（macOS / Linux）">
+
+```bash
+brew install gemini-cli
+gemini --version
+```
+
+</Tab>
+<Tab value="インストールせずに実行">
+
+グローバルインストールなしで試す場合：
+
+```bash
+npx @google/gemini-cli --version
+```
+
+</Tab>
+</Tabs>
+
+---
+
+## ステップ 2：サードパーティ Gemini API を設定する
+
+以下の 3 つの方法からいずれかを選択してください。グローバルのシェル設定ファイルを汚さず更新も簡単なため、**方法 1（永続設定ファイル）** を推奨します。
+
+### 方法 1：`~/.gemini/.env` と `settings.json` に書き込む（推奨）
+
+Gemini CLI は `~/.gemini/.env`（Windows では `%USERPROFILE%\.gemini\.env`）から環境変数を、また `~/.gemini/settings.json` から認証とモデル設定を自動的に読み込みます。
+
+<Tabs items={['macOS / Linux', 'Windows (PowerShell)']}>
+<Tab value="macOS / Linux">
+
+```bash
+mkdir -p ~/.gemini
+
+cat > ~/.gemini/.env << 'EOF'
+GOOGLE_GEMINI_BASE_URL=https://api.lmuai.com
+GEMINI_API_KEY=sk-replace-with-your-lmuai-key
+GEMINI_MODEL=gemini-3.1-pro-preview
+EOF
+
+cat > ~/.gemini/settings.json << 'EOF'
+{
+  "security": {
+    "auth": {
+      "selectedType": "gemini-api-key"
+    }
+  },
+  "model": {
+    "name": "gemini-3.1-pro-preview"
+  }
+}
+EOF
+```
+
+</Tab>
+<Tab value="Windows (PowerShell)">
+
+```powershell
+New-Item -ItemType Directory -Force -Path "$env:USERPROFILE\.gemini" | Out-Null
+
+@"
+GOOGLE_GEMINI_BASE_URL=https://api.lmuai.com
+GEMINI_API_KEY=sk-replace-with-your-lmuai-key
+GEMINI_MODEL=gemini-3.1-pro-preview
+"@ | Set-Content -Path "$env:USERPROFILE\.gemini\.env" -Encoding utf8
+
+@"
+{
+  "security": {
+    "auth": {
+      "selectedType": "gemini-api-key"
+    }
+  },
+  "model": {
+    "name": "gemini-3.1-pro-preview"
+  }
+}
+"@ | Set-Content -Path "$env:USERPROFILE\.gemini\settings.json" -Encoding utf8
+```
+
+</Tab>
+</Tabs>
+
+<Callout type="warn" title="Base URL に /v1beta や /v1 を付けないでください">
+
+`GOOGLE_GEMINI_BASE_URL` にはルートホスト `https://api.lmuai.com` のみを設定してください：
+
+- ✅ `https://api.lmuai.com`（CLI が `/v1beta/models/...` を自動で付加します）
+- ❌ `https://api.lmuai.com/v1beta`（`/v1beta/v1beta/...` となり HTTP 404 になります）
+- ❌ `https://api.lmuai.com/v1`（OpenAI 互換パスです。Gemini CLI はネイティブ Gemini プロトコルを使用します）
+
+</Callout>
+
+### 方法 2：シェル環境変数（CI/CD や一時セッション向け）
+
+現在のシェルセッションや自動化パイプラインのみに設定する場合：
+
+<Tabs items={['macOS / Linux (zsh / bash)', 'Windows (PowerShell)']}>
+<Tab value="macOS / Linux (zsh / bash)">
+
+```bash
+export GOOGLE_GEMINI_BASE_URL="https://api.lmuai.com"
+export GEMINI_API_KEY="sk-replace-with-your-lmuai-key"
+export GEMINI_MODEL="gemini-3.1-pro-preview"
+```
+
+永続化する場合は、これら 3 行を `~/.zshrc` または `~/.bashrc` に追記し、`source ~/.zshrc` を実行してください。
+
+</Tab>
+<Tab value="Windows (PowerShell)">
+
+```powershell
+$env:GOOGLE_GEMINI_BASE_URL = "https://api.lmuai.com"
+$env:GEMINI_API_KEY = "sk-replace-with-your-lmuai-key"
+$env:GEMINI_MODEL = "gemini-3.1-pro-preview"
+```
+
+</Tab>
+</Tabs>
+
+<Callout type="info" title="優先順位に関する注意">
+
+シェル環境変数は `~/.gemini/.env` より優先されます。`.env` を編集しても反映されない場合は、シェルで古い値がすでに export されていないか確認してください。
+
+</Callout>
+
+### 方法 3：CC Switch で視覚的に管理する
+
+Claude Code、Codex、Gemini CLI を併用している場合は、[CC Switch](./cc-switch) でまとめてプロファイルを管理できます：
+
+1. CC Switch を開き、**Gemini** タブに切り替えます
+2. **追加（`+`）** をクリックして以下を入力します：
+   - **Name**：任意の名前（例：`LMU AI Gemini`）
+   - **Base URL**：`https://api.lmuai.com`
+   - **API Key**：お使いの `sk-` キー
+   - **Model**：`gemini-3.1-pro-preview` または `gemini-3.8-flash`
+3. 保存して有効化すると、CC Switch が `~/.gemini/.env` と `~/.gemini/settings.json` を書き換えます
+4. 更新された設定を反映させるため、**開いている Gemini CLI セッションを再起動してください**
+
+---
+
+## ステップ 3：動作確認とモデルの切り替え
+
+### 非対話の接続確認
+
+ターミナルから単発のプロンプトを実行して、正常に動作することを確認します：
+
+```bash
+gemini -p "Reply in one short sentence confirming you are working."
+```
+
+応答が返ってきたら、プロジェクトフォルダ内で `gemini` を実行して対話型コーディングセッションを開始してください。
+
+### モデルの選択と切り替え
+
+LMU AI で利用可能な Gemini テキスト・マルチモーダルモデル：
+
+| モデル ID | ティア | 適した用途 |
+|---|---|---|
+| `gemini-3.1-pro-preview` | Flagship | 複雑なコードベース、複数ファイルのリファクタリング、長文コンテキスト解析 |
+| `gemini-3.8-flash` | Fast | 日常的なコーディング、簡単な Q&A、高頻度のエージェントループ |
+| `gemini-3.7-flash` / `gemini-3.6-flash` | Fast | 一般的な開発とチャット |
+| `gemini-3.5-flash-lite` | Lite | 軽量タスクのバッチ処理とスクリプト自動化 |
+
+モデル選択の優先順位（高い順）：
+
+1. **CLI フラグ**：`gemini -m gemini-3.8-flash`
+2. **環境変数**：`GEMINI_MODEL=gemini-3.8-flash`
+3. **設定ファイルのデフォルト**：`~/.gemini/settings.json` の `model.name`
+4. **対話コマンド**：アクティブな CLI セッション内で `/model` を実行
+
+---
+
+## トラブルシューティング
+
+### 1. まだ Google アカウントログイン（OAuth）を求められる
+
+- `~/.gemini/settings.json` に `"security": { "auth": { "selectedType": "gemini-api-key" } }` が含まれているか確認する
+- `~/.gemini/.env` または現在のシェル環境に `GEMINI_API_KEY` が存在するか確認する
+- 以前に OAuth でログインしたことがある場合は、Gemini CLI 内で `/auth` を実行し **Use Gemini API Key** を選択する
+
+### 2. `404 Not Found`
+
+- `GOOGLE_GEMINI_BASE_URL` の末尾に `/v1beta` や `/v1` が付いて**いない**ことを確認する（必ず `https://api.lmuai.com` にします）
+- `GEMINI_MODEL` または `-m` のモデル ID のスペルが正確で、API キーのグループで有効になっているか確認する
+
+### 3. `401 Unauthorized` または Google 公式ホストに通信が向かう
+
+シェル内に競合する変数がないか確認します：
+
+```bash
+env | grep -E 'GOOGLE_|GEMINI_'
+```
+
+`GOOGLE_API_KEY` または `GOOGLE_GENAI_USE_VERTEXAI=true` が設定されている場合は、`unset GOOGLE_API_KEY GOOGLE_GENAI_USE_VERTEXAI` を実行し、`~/.zshrc` / `~/.bashrc` から削除して新しいターミナルを開き直してください。
+
+### 4. モデル利用不可 / `No available accounts`
+
+キーのグループにリクエストした Gemini モデルが含まれていません。コンソールの **Available Models** を確認するか、Gemini を含むグループキーまたはユニバーサルキーに切り替えてください。詳細は [エラーコード](../guide/errors)を参照してください。
+
+---
+
+## 次のステップ
+
+- サードパーティ Gemini API を **Antigravity、OpenCode、Cline / Roo Code / Kilo Code、Cherry Studio**、または **Python / TypeScript SDK** で使いたい場合は、[エージェントツール & SDK でのサードパーティ Gemini API 利用ガイド](./gemini-third-party-tools)をご覧ください
+- 構造化された引用付きのリアルタイム Web 検索が必要な場合は、[Gemini Web検索 API](/ja/docs/api/gemini-search)を参照してください
+- Gemini のテキストから画像生成・画像編集が必要な場合は、[Gemini Image API](/ja/docs/api/gemini-image)を参照してください

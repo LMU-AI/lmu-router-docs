@@ -57,7 +57,7 @@ faq:
 |------|----------|----------|
 | **Anthropic 协议** | `https://api.lmuai.com` | Claude Code（CLI / 桌面版 / VS Code 插件）、官方 `anthropic` SDK、Cherry Studio、Kilo Code 接 Claude / 国产模型、所有兼容 Anthropic 协议的客户端 |
 | **OpenAI Compatible** | `https://api.lmuai.com/v1` | Codex CLI、Codex App、Cursor / Cline / Roo Code / OpenCode、官方 `openai` SDK、VS Code 插件接 GPT、所有兼容 OpenAI 协议的客户端 |
-| **Gemini 原生 v1beta** | `https://api.lmuai.com` | Gemini 原生 SDK / HTTP 客户端、Gemini 文生图和图生图、模型列表与 `generateContent` |
+| **Gemini 原生 v1beta** | `https://api.lmuai.com` | Gemini CLI、Gemini 原生 SDK（`google-genai` / `@google/genai`）/ HTTP 客户端、Gemini 文生图和图生图、模型列表与 `generateContent` |
 
 三类协议都使用 `sk-` 开头的灵眸密钥：
 
@@ -214,6 +214,12 @@ GPT 图片模型请查看 [GPT 生图 API](/docs/api/gpt-image)，Grok 图片模
 
 </Callout>
 
+<Callout type="info" title="在 Gemini CLI、Agent 工具或 SDK 中接入？">
+
+查看 [Gemini CLI 接入教程](/docs/tools/gemini-cli) 与 [第三方 Gemini API 接入 Agent 与 SDK 指南](/docs/tools/gemini-third-party-tools)，包含 Antigravity、OpenCode、Cline / Roo Code / Kilo Code、Cherry Studio 及 Python / TypeScript / LangChain / LiteLLM SDK 完整示例。
+
+</Callout>
+
 ---
 
 ## 协议和可用模型是两件事
@@ -273,5 +279,6 @@ GPT 图片模型请查看 [GPT 生图 API](/docs/api/gpt-image)，Grok 图片模
 - [Claude Code CLI](../tools/claude-code) · [桌面版](../tools/claude-code-desktop) · [VS Code 插件](../tools/claude-code-vscode)
 - [Codex CLI · Windows](../tools/codex-cli-windows) · [Mac/Linux](../tools/codex-cli-mac) · [服务器](../tools/codex-cli-server)
 - [Codex App 桌面版](../tools/codex-app) · [VS Code / Cursor / Trae 插件](../tools/vscode-plugin)
+- [Gemini CLI](../tools/gemini-cli) · [第三方 Gemini API 接入 Agent 与 SDK](../tools/gemini-third-party-tools)
 - [OpenCode](../tools/opencode) · [Cherry Studio](../tools/cherry) · [IDEA Kilo Code](../tools/kilo-code-idea) · [Hermes Agent](../tools/hermes)
 - [Gemini 生图 API](/docs/api/gemini-image) · [GPT 生图 API](/docs/api/gpt-image) · [Grok 生图 API](/docs/api/grok-image) · [Gemini 批量生图 API](/docs/api/gemini-image-batch) · [视频生成 API](/docs/api/video-generation) · [Gemini 联网搜索 API](/docs/api/gemini-search) · [Claude 联网搜索 API](/docs/api/claude-web-search)

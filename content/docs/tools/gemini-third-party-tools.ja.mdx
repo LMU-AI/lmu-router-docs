@@ -1,0 +1,470 @@
+---
+title: エージェントツール & SDK でのサードパーティ Gemini API 利用ガイド
+seoTitle: "Antigravity、エージェントツール & SDK でサードパーティ Gemini API を使う"
+description: LMU AI のサードパーティ Gemini API を Google Antigravity、OpenCode、Cline / Roo Code / Kilo Code、Cherry Studio、Cursor、および google-genai、@google/genai、Vercel AI SDK、LangChain、LiteLLM などの SDK に接続する完全ガイド。
+ogDescription: コーディングエージェントと SDK 全体で LMU AI のサードパーティ Gemini API を接続する方法 — ネイティブ v1beta と OpenAI 互換ルーティング、Antigravity の対応状況と回避策、OpenCode / Cline / Roo Code / Cherry Studio 設定、Python / TypeScript / LangChain / LiteLLM コード例。
+keywords:
+  - サードパーティ Gemini API
+  - Gemini API コーディングエージェント
+  - Antigravity サードパーティ API
+  - Antigravity BYOK
+  - OpenCode Gemini 設定
+  - Cline Gemini カスタム Base URL
+  - Roo Code Gemini プロキシ
+  - Kilo Code Gemini
+  - google-genai base_url
+  - "@google/genai httpOptions"
+  - "@ai-sdk/google baseURL"
+  - langchain-google-genai base_url
+  - LiteLLM Gemini api_base
+alternateNames:
+  - サードパーティ Gemini API 設定ガイド
+  - Gemini エージェントツール & SDK 連携
+  - Antigravity でサードパーティ Gemini API を使う
+faq:
+  - q: Google Antigravity（IDE / CLI）はサードパーティ Gemini API に直接接続できますか？
+    a: "組み込みエージェントでは直接接続できません。Antigravity IDE、Antigravity 2.0、および agy CLI は組み込みモデルを Google OAuth（または Antigravity Enterprise Gateway）で認証しており、BYOK や GOOGLE_GEMINI_BASE_URL のようなカスタム Base URL をネイティブサポートしていません。Antigravity IDE は VS Code ベースであるため、統合ターミナルで Gemini CLI を実行するか、Cline、Roo Code、Kilo Code などの VS Code エージェント拡張をインストールして LMU AI を指定できます。"
+  - q: ネイティブ Gemini プロトコルと OpenAI 互換プロトコルのどちらを選ぶべきですか？
+    a: "クライアントがカスタム Gemini Base URL をサポートしている場合は、可能な限りネイティブ Gemini v1beta プロトコルを優先してください。マルチターンの思考署名（thought signatures）、ツール呼び出し、マルチモーダル入力、Google Search グラウンディングメタデータが保持されます。クライアントにカスタム Gemini ホスト入力欄がない場合は、OpenAI 互換エンドポイント（https://api.lmuai.com/v1）を使用してください。"
+  - q: SDK によって https://api.lmuai.com を使うものと https://api.lmuai.com/v1beta が必要なものがあるのはなぜですか？
+    a: "SDK 自身が /v1beta を付加するかどうかによって異なります。Google 公式 SDK（Python google-genai、JS @google/genai、Gemini CLI）や langchain-google-genai は自動で /v1beta を付加するため、サフィックスなしの https://api.lmuai.com を渡します。一方、Vercel AI SDK（@ai-sdk/google）と OpenCode の @ai-sdk/google プロバイダーは /v1beta を baseURL の一部として扱うため、https://api.lmuai.com/v1beta を渡します。"
+  - q: OpenAI SDK から LMU AI の Gemini モデルを直接呼び出せますか？
+    a: "はい。base_url に https://api.lmuai.com/v1、api_key に LMU AI の sk- キー、model に gemini-3.1-pro-preview や gemini-3.8-flash などの利用可能な Gemini モデル ID を設定してください。構造化された Google Search グラウンディング引用やネイティブ Gemini 画像生成が必要な場合は、ネイティブ Gemini エンドポイントを使用してください。"
+  - q: Cline や Roo Code のマルチステップエージェントループでツール呼び出しが壊れる場合はどうすればよいですか？
+    a: "OpenAI 互換ルートを使用していてツール引数の欠落やマルチステップ推論の破損が見られる場合は、ネイティブの Google Gemini プロバイダーに切り替え、Use custom base URL を https://api.lmuai.com に設定して、ネイティブの思考署名とツールスキーマが保持されるようにしてください。"
+---
+
+LMU AI は **Gemini ネイティブ `v1beta` プロトコル** と **OpenAI 互換 `/v1` プロトコル** の両方をサポートしています。Gemini 対応グループの `sk-` API キー 1 つで、ターミナルエージェント、IDE 拡張機能、デスクトップアプリ、アプリケーション SDK まで幅広く利用できます。
+
+<CN>
+
+<Callout type="info" title="国内サイトに関する注意：キーのグループに Gemini が含まれているか確認してください">
+
+国内サイトのコンソールでは、デフォルトで中国系モデルグループが表示されます。API キーのグループに Gemini モデルが含まれていない場合は、国際サイトで Gemini 対応グループ配下のキーを作成してください（アカウント、キー、残高は両サイト間で共通です）。
+
+</Callout>
+
+</CN>
+
+---
+
+## 1. 適切なプロトコルと Base URL を選ぶ
+
+ツールや SDK によって期待される URL パスのサフィックスが異なります — これを間違えることが `404` エラーの最大の原因です。まず適切なプロトコルを選択してください：
+
+| 項目 | Gemini ネイティブプロトコル（推奨） | OpenAI 互換プロトコル（汎用フォールバック） |
+|---|---|---|
+| **代表的な Base URL** | `https://api.lmuai.com`（一部の SDK では `/v1beta` が必要。下の表を参照） | `https://api.lmuai.com/v1`（`/v1` が**必須**） |
+| **認証ヘッダー** | `x-goog-api-key: sk-...`（Bearer も可） | `Authorization: Bearer sk-...` |
+| **強み** | ネイティブのマルチターンツール呼び出し、思考署名（thought signatures）、マルチモーダル入力、検索グラウンディングメタデータ、ネイティブ画像生成を保持 | カスタム Gemini ホスト欄のないほぼすべてのエディターやクライアントでそのまま利用可能 |
+| **代表的なツール** | Gemini CLI、Google GenAI SDK、Vercel AI SDK、OpenCode（`@ai-sdk/google`）、Roo Code / Kilo Code（ネイティブモード）、Cherry Studio | Cursor、Trae、Cline / Roo Code / Kilo Code（OpenAI 互換モード）、Chatbox、Hermes Agent、Crush、OpenAI SDK |
+
+**よく使われる利用可能な Gemini モデル ID**（全一覧は [モデル一覧](../guide/models)を参照）：
+
+- Flagship：`gemini-3.1-pro-preview`
+- Fast：`gemini-3.8-flash`、`gemini-3.7-flash`、`gemini-3.6-flash`
+- Lite：`gemini-3.5-flash-lite`
+
+---
+
+## 2. Google Antigravity（IDE / デスクトップ / CLI）：現在の対応状況と回避策
+
+**Google Antigravity**（Antigravity IDE、Antigravity 2.0、または `agy` CLI）にサードパーティ Gemini API キーを直接接続できるかという質問が多く寄せられます。検証済みの挙動は以下の通りです：
+
+<Callout type="warn" title="Antigravity の組み込みエージェントはネイティブ BYOK やカスタム Base URL に非対応です">
+
+- Antigravity IDE、Antigravity 2.0、および `agy` CLI の組み込みエージェントチャットと Tab オートコンプリートは、Google アカウント OAuth（またはエンタープライズ環境では Google Cloud Antigravity Enterprise Gateway）で認証されます。組み込みエージェント向けのネイティブ BYOK 入力欄やサードパーティカスタムエンドポイントは公開されていません。
+- シェルで `GOOGLE_GEMINI_BASE_URL` を設定しても、Antigravity の組み込みエージェントの通信は**リダイレクトされません**。
+
+</Callout>
+
+**Antigravity IDE** 内で作業しながら LMU AI のサードパーティ Gemini API を使いたい場合は、現在次の 3 つの実用的な方法があります：
+
+### 方法 1：Antigravity の統合ターミナルで Gemini CLI を実行する（最も直接的）
+
+Antigravity IDE の統合ターミナル（`` Ctrl + ` ``）を開き、LMU AI 向けに設定した [Gemini CLI](./gemini-cli) を起動します：
+
+1. [Gemini CLI セットアップガイド](./gemini-cli)に沿って `~/.gemini/.env`（`GOOGLE_GEMINI_BASE_URL=https://api.lmuai.com` + `GEMINI_API_KEY`）と `~/.gemini/settings.json` を設定します
+2. 統合ターミナルで `gemini` を実行し、ワークスペース内で直接エージェントによる編集やタスクを実行します
+
+### 方法 2：Antigravity IDE に VS Code エージェント拡張機能をインストールする
+
+Antigravity IDE は VS Code をベースにしているため、VS Code 拡張機能を利用できます：
+
+1. 拡張機能パネル（`Cmd+Shift+X` / `Ctrl+Shift+X`）を開き、**Cline**、**Roo Code**、または **Kilo Code** をインストールします
+2. 内蔵マーケットプレイス（Open VSX）に拡張機能が見つからない場合は、`.vsix` パッケージをダウンロードし、拡張機能パネルの `…` メニューから **Install from VSIX** を選択します
+3. 下の [Cline / Roo Code / Kilo Code](#cline-roo-code-kilo-code) の設定を使って、`https://api.lmuai.com` と `sk-` キーを指定します
+
+> Antigravity IDE 内で Claude / 中国系モデルエージェントを実行したい場合は、[Claude Code 拡張機能](./claude-code-vscode)をインストールすることもできます。
+
+### 方法 3：Antigravity MCP サーバーやスクリプトからサードパーティ Gemini SDK を呼び出す
+
+Antigravity から呼び出すカスタム MCP サーバー、ヘルパースクリプト、スキルを構築する場合は、`https://api.lmuai.com` に向けた公式の `google-genai`、`@google/genai`、または `openai` SDK を使用してください（[セクション 4：サードパーティ API & SDK](#sdk-integrations)を参照）。
+
+---
+
+## 3. サードパーティエージェントツール
+
+### Gemini CLI
+
+Google のオープンソース端末エージェントは `GOOGLE_GEMINI_BASE_URL` と `GEMINI_API_KEY` をネイティブサポートしています。インストール手順、macOS / Linux / Windows / CC Switch での設定、トラブルシューティングは専用の [Gemini CLI ガイド](./gemini-cli)を参照してください。
+
+最小限の `~/.gemini/.env` と `~/.gemini/settings.json`：
+
+```dotenv
+GOOGLE_GEMINI_BASE_URL=https://api.lmuai.com
+GEMINI_API_KEY=sk-replace-with-your-lmuai-key
+GEMINI_MODEL=gemini-3.1-pro-preview
+```
+
+```json
+{
+  "security": {
+    "auth": {
+      "selectedType": "gemini-api-key"
+    }
+  }
+}
+```
+
+---
+
+### OpenCode
+
+OpenCode は、ネイティブの `@ai-sdk/google` プロバイダーまたは OpenAI 互換プロバイダーのいずれかで Gemini をサポートしています。`~/.config/opencode/opencode.json` を編集してください（詳細は [OpenCode ガイド](./opencode)を参照）：
+
+<Tabs items={['Gemini ネイティブ（@ai-sdk/google、推奨）', 'OpenAI 互換']}>
+<Tab value="Gemini ネイティブ（@ai-sdk/google、推奨）">
+
+```json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "provider": {
+    "google": {
+      "npm": "@ai-sdk/google",
+      "name": "LMU AI Gemini",
+      "options": {
+        "baseURL": "https://api.lmuai.com/v1beta",
+        "apiKey": "sk-replace-with-your-lmuai-key"
+      },
+      "models": {
+        "gemini-3.1-pro-preview": { "name": "Gemini 3.1 Pro Preview" },
+        "gemini-3.8-flash": { "name": "Gemini 3.8 Flash" }
+      }
+    }
+  }
+}
+```
+
+<Callout type="warn" title="ここでは /v1beta サフィックスを含めてください">
+
+`@ai-sdk/google` は `baseURL` の一部として `/v1beta` を想定するため、`https://api.lmuai.com/v1beta` を指定してください。
+
+</Callout>
+
+</Tab>
+<Tab value="OpenAI 互換">
+
+```json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "provider": {
+    "lmuai-gemini": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "LMU AI Gemini (OpenAI)",
+      "options": {
+        "baseURL": "https://api.lmuai.com/v1",
+        "apiKey": "sk-replace-with-your-lmuai-key"
+      },
+      "models": {
+        "gemini-3.1-pro-preview": { "name": "Gemini 3.1 Pro Preview" },
+        "gemini-3.8-flash": { "name": "Gemini 3.8 Flash" }
+      }
+    }
+  }
+}
+```
+
+</Tab>
+</Tabs>
+
+---
+
+### Cline / Roo Code / Kilo Code [#cline-roo-code-kilo-code]
+
+VS Code、Antigravity IDE、Cursor、Trae、JetBrains で動作します（[IDEA Kilo Code](./kilo-code-idea)も参照）。
+
+<Tabs items={['OpenAI Compatible（最も確実）', 'Google Gemini ネイティブ（ツール呼び出しに最適）']}>
+<Tab value="OpenAI Compatible（最も確実）">
+
+新しいバージョンのクライアントでネイティブプロバイダーのカスタム Base URL 入力欄が非表示または省略されている場合は、**OpenAI Compatible** が最も確実な選択肢です：
+
+| 項目 | 値 |
+|---|---|
+| **API Provider** | `OpenAI Compatible` |
+| **Base URL** | `https://api.lmuai.com/v1` |
+| **API Key** | お使いの LMU AI `sk-` キー |
+| **Model ID** | `gemini-3.1-pro-preview` または `gemini-3.8-flash` |
+
+</Tab>
+<Tab value="Google Gemini ネイティブ（ツール呼び出しに最適）">
+
+お使いの拡張機能バージョンで **Google Gemini** プロバイダー配下にカスタム Base URL 欄がある場合は、マルチターンの思考署名とネイティブ関数呼び出しを保持するため、こちらを優先してください：
+
+| 項目 | 値 |
+|---|---|
+| **API Provider** | `Google Gemini` |
+| **Google Gemini API Key** | お使いの LMU AI `sk-` キー |
+| **Use custom base URL** | チェックを入れる |
+| **Base URL** | `https://api.lmuai.com`（`/v1beta` なし） |
+| **Model** | `gemini-3.1-pro-preview` または `gemini-3.8-flash` |
+
+</Tab>
+</Tabs>
+
+---
+
+### Cursor / Trae
+
+Cursor と Trae は **OpenAI 互換プロトコル** 経由でサードパーティモデルに接続します（[Cursor](./cursor) および [Trae](./trae) を参照）：
+
+- **Base URL**：`https://api.lmuai.com/v1`
+- **API Key**：お使いの LMU AI `sk-` キー
+- **Custom Model IDs**：`gemini-3.1-pro-preview` と `gemini-3.8-flash` を追加
+
+> Cursor では、カスタムサードパーティエンドポイントは **Chat / Plan** パネルにのみ適用されます。Composer と Tab オートコンプリートは Cursor 公式バックエンドのまま動作します。
+
+---
+
+### Cherry Studio / Chatbox / Hermes Agent / Crush
+
+| クライアント | 設定方法 | Base URL / API ホスト | 詳細ガイド |
+|---|---|---|---|
+| **Cherry Studio** | `Gemini` プロバイダー（または `OpenAI` 互換プロバイダー）を追加 | Gemini の場合は `https://api.lmuai.com`、OpenAI 互換の場合は `https://api.lmuai.com/v1` | [Cherry Studio](./cherry) |
+| **Chatbox** | カスタム OpenAI 互換プロバイダーを追加し Gemini モデル ID を入力 | `https://api.lmuai.com/v1` | [Chatbox](./chatbox) |
+| **Hermes Agent** | `~/.hermes/config.yaml` の `model` に `gemini-3.1-pro-preview` または `gemini-3.8-flash` を設定 | `https://api.lmuai.com/v1` | [Hermes Agent](./hermes) |
+| **Crush** | `crushrc` で `--type openai-compat` を指定し、`model add` で Gemini ID を登録 | `https://api.lmuai.com/v1` | [Crush](./crush) |
+
+---
+
+## 4. サードパーティ API & 主要 SDK [#sdk-integrations]
+
+### SDK Base URL 早見表
+
+| SDK / フレームワーク | プロトコル | Base URL | バージョンサフィックス |
+|---|---|---|---|
+| Python `google-genai` | Gemini ネイティブ | `https://api.lmuai.com` | `/v1beta` **不要** |
+| JS / TS `@google/genai` | Gemini ネイティブ | `https://api.lmuai.com` | `/v1beta` **不要** |
+| Vercel AI SDK `@ai-sdk/google` | Gemini ネイティブ | `https://api.lmuai.com/v1beta` | `/v1beta` **必須** |
+| LangChain `langchain-google-genai` | Gemini ネイティブ | `https://api.lmuai.com` | `/v1beta` **不要** |
+| LiteLLM（`gemini/...`） | Gemini ネイティブ | `https://api.lmuai.com` | デフォルトでは省略（旧バージョンで必要な場合のみ `/v1beta` を試す） |
+| OpenAI SDK（Python / Node） | OpenAI 互換 | `https://api.lmuai.com/v1` | `/v1` **必須** |
+| `curl` / 生 HTTP | Gemini ネイティブ | `https://api.lmuai.com/v1beta/models/{model}:generateContent` | フルパス |
+
+---
+
+### 1. Python 公式 SDK（`google-genai`）
+
+```bash
+pip install google-genai
+```
+
+```python
+from google import genai
+from google.genai import types
+
+client = genai.Client(
+    api_key="sk-replace-with-your-lmuai-key",
+    http_options=types.HttpOptions(
+        base_url="https://api.lmuai.com",
+    ),
+)
+
+response = client.models.generate_content(
+    model="gemini-3.8-flash",
+    contents="Explain MCP in one sentence.",
+)
+print(response.text)
+```
+
+---
+
+### 2. Node.js / TypeScript 公式 SDK（`@google/genai`）
+
+```bash
+npm install @google/genai
+```
+
+```typescript
+import { GoogleGenAI } from '@google/genai';
+
+const ai = new GoogleGenAI({
+  apiKey: 'sk-replace-with-your-lmuai-key',
+  httpOptions: {
+    baseUrl: 'https://api.lmuai.com',
+  },
+});
+
+const response = await ai.models.generateContent({
+  model: 'gemini-3.8-flash',
+  contents: 'Explain MCP in one sentence.',
+});
+
+console.log(response.text);
+```
+
+---
+
+### 3. Vercel AI SDK（`@ai-sdk/google`）
+
+```bash
+npm install ai @ai-sdk/google
+```
+
+```typescript
+import { createGoogleGenerativeAI } from '@ai-sdk/google';
+import { generateText } from 'ai';
+
+const google = createGoogleGenerativeAI({
+  apiKey: 'sk-replace-with-your-lmuai-key',
+  baseURL: 'https://api.lmuai.com/v1beta', // ここでは /v1beta が必須
+});
+
+const { text } = await generateText({
+  model: google('gemini-3.8-flash'),
+  prompt: 'Explain MCP in one sentence.',
+});
+
+console.log(text);
+```
+
+---
+
+### 4. LangChain（`langchain-google-genai`）
+
+```bash
+pip install langchain-google-genai
+```
+
+```python
+from langchain_google_genai import ChatGoogleGenerativeAI
+
+llm = ChatGoogleGenerativeAI(
+    model="gemini-3.8-flash",
+    base_url="https://api.lmuai.com",
+    google_api_key="sk-replace-with-your-lmuai-key",
+)
+
+resp = llm.invoke("Explain MCP in one sentence.")
+print(resp.content)
+```
+
+---
+
+### 5. LiteLLM（Python SDK & Proxy）
+
+AI Studio 形式の API キー認証には `gemini/` モデルプレフィックスを使用してください（GCP サービスアカウント認証情報が必要な `vertex_ai/` は使用しないでください）：
+
+<Tabs items={['Python SDK', 'LiteLLM Proxy (config.yaml)']}>
+<Tab value="Python SDK">
+
+```python
+from litellm import completion
+
+resp = completion(
+    model="gemini/gemini-3.8-flash",
+    messages=[{"role": "user", "content": "Hello"}],
+    api_base="https://api.lmuai.com",
+    api_key="sk-replace-with-your-lmuai-key",
+)
+print(resp.choices[0].message.content)
+```
+
+</Tab>
+<Tab value="LiteLLM Proxy (config.yaml)">
+
+```yaml
+model_list:
+  - model_name: gemini-3.8-flash
+    litellm_params:
+      model: gemini/gemini-3.8-flash
+      api_base: "https://api.lmuai.com"
+      api_key: os.environ/GEMINI_API_KEY
+```
+
+</Tab>
+</Tabs>
+
+---
+
+### 6. OpenAI SDK から Gemini を呼び出す（互換モード）
+
+コードベースがすでに OpenAI SDK を使用している場合は、クライアントコードを変更せずに Gemini モデルを直接呼び出せます：
+
+```python
+from openai import OpenAI
+
+client = OpenAI(
+    base_url="https://api.lmuai.com/v1",
+    api_key="sk-replace-with-your-lmuai-key",
+)
+
+resp = client.chat.completions.create(
+    model="gemini-3.8-flash",
+    messages=[{"role": "user", "content": "Explain MCP in one sentence."}],
+)
+print(resp.choices[0].message.content)
+```
+
+---
+
+### 7. ネイティブ REST / `curl`
+
+<Tabs items={['非ストリーミング (generateContent)', 'ストリーミング (streamGenerateContent)']}>
+<Tab value="非ストリーミング (generateContent)">
+
+```bash
+curl -X POST \
+  'https://api.lmuai.com/v1beta/models/gemini-3.8-flash:generateContent' \
+  -H 'x-goog-api-key: sk-replace-with-your-lmuai-key' \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "contents": [{
+      "role": "user",
+      "parts": [{"text": "Explain MCP in one sentence."}]
+    }]
+  }'
+```
+
+</Tab>
+<Tab value="ストリーミング (streamGenerateContent)">
+
+```bash
+curl -N -X POST \
+  'https://api.lmuai.com/v1beta/models/gemini-3.8-flash:streamGenerateContent?alt=sse' \
+  -H 'x-goog-api-key: sk-replace-with-your-lmuai-key' \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "contents": [{
+      "role": "user",
+      "parts": [{"text": "Explain MCP in one sentence."}]
+    }]
+  }'
+```
+
+</Tab>
+</Tabs>
+
+---
+
+## 5. トラブルシューティング
+
+| 症状 | よくある原因 | 対処法 |
+|---|---|---|
+| `404 Not Found` | Base URL のサフィックス誤り（例：`google-genai` / Gemini CLI に `/v1beta` を付けた、`@ai-sdk/google` で `/v1beta` を省略した、OpenAI SDK で `/v1` を省略した） | 上記の SDK Base URL 早見表のサフィックスに合わせる |
+| `401 Unauthorized` | キーが無効、またはネイティブリクエストで `x-goog-api-key` ヘッダーが不足している | コンソールで `sk-` キーを確認し、Gemini ネイティブ呼び出しでは `x-goog-api-key` を送信する |
+| モデル利用不可 / `No available accounts` | キーのグループにリクエストした Gemini モデルが含まれていない | コンソールの **Available Models** を確認するか、Gemini 対応グループのキーに切り替える |
+| コーディングエージェントでマルチステップのツール呼び出しが失敗する | OpenAI 互換変換によりネイティブ Gemini の思考署名やツールスキーマが失われている | 拡張機能 / ツールのプロバイダーモードを **ネイティブ Google Gemini** に切り替える |
+| Web 検索グラウンディングや画像生成が必要 | いずれもネイティブ Gemini のリクエストフィールドに依存 | [Gemini Web検索 API](/ja/docs/api/gemini-search) および [Gemini Image API](/ja/docs/api/gemini-image) を参照 |
+
+プロトコルの全ルールについては [API プロトコル](../guide/api-protocols)、HTTP ステータスコードについては [エラーコード](../guide/errors)を参照してください。

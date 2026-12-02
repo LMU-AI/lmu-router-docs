@@ -1,0 +1,470 @@
+---
+title: واجهة Gemini API الخارجية في أدوات الوكلاء وحزم SDK
+seoTitle: "استخدام واجهة Gemini API خارجية في Antigravity وأدوات الوكلاء وحزم SDK"
+description: "دليل شامل لتوصيل واجهة Gemini API الخارجية من LMU AI بكلٍّ من Google Antigravity و OpenCode و Cline / Roo Code / Kilo Code و Cherry Studio و Cursor وحزم SDK بما في ذلك google-genai و @google/genai و Vercel AI SDK و LangChain و LiteLLM."
+ogDescription: "وصّل واجهة Gemini API الخارجية من LMU AI عبر وكلاء البرمجة وحزم SDK — التوجيه الأصلي v1beta مقابل المتوافق مع OpenAI، وحالة Antigravity والبدائل العملية، وإعدادات OpenCode / Cline / Roo Code / Cherry Studio، وأمثلة Python / TypeScript / LangChain / LiteLLM."
+keywords:
+  - واجهة Gemini API خارجية
+  - وكلاء برمجة Gemini API
+  - واجهة خارجية Antigravity
+  - Antigravity BYOK
+  - إعداد OpenCode Gemini
+  - Base URL مخصص Cline Gemini
+  - بروكسي Roo Code Gemini
+  - Kilo Code Gemini
+  - google-genai base_url
+  - "@google/genai httpOptions"
+  - "@ai-sdk/google baseURL"
+  - langchain-google-genai base_url
+  - LiteLLM Gemini api_base
+alternateNames:
+  - دليل إعداد واجهة Gemini API الخارجية
+  - تكامل Gemini مع أدوات الوكلاء وحزم SDK
+  - استخدام واجهة Gemini API خارجية مع Antigravity
+faq:
+  - q: هل يمكن لـ Google Antigravity (IDE / CLI) الاتصال مباشرةً بواجهة Gemini API خارجية؟
+    a: "ليس للوكيل المدمج فيها. تصادق Antigravity IDE و Antigravity 2.0 وأداة agy CLI على النماذج المدمجة عبر Google OAuth (أو Antigravity Enterprise Gateway) ولا تدعم أصلاً BYOK أو عناوين Base URL مخصصة مثل GOOGLE_GEMINI_BASE_URL. وبما أن Antigravity IDE مبني على VS Code، يمكنك تشغيل Gemini CLI داخل طرفيتها المدمجة، أو تثبيت إضافات وكلاء VS Code مثل Cline أو Roo Code أو Kilo Code وتوجيهها إلى LMU AI."
+  - q: هل يجب أن أختار بروتوكول Gemini الأصلي أم البروتوكول المتوافق مع OpenAI؟
+    a: "فضّل بروتوكول Gemini الأصلي v1beta متى ما كان العميل يدعم عنوان Base URL مخصصًا لـ Gemini — إذ يحافظ على توقيعات التفكير متعددة الأدوار الأصلية (thought signatures)، واستدعاء الأدوات، والإدخال متعدد الوسائط، وبيانات إسناد بحث Google. واستخدم نقطة النهاية المتوافقة مع OpenAI ‏(https://api.lmuai.com/v1) عندما لا يتيح العميل حقل مضيف Gemini مخصصًا."
+  - q: لماذا تستخدم بعض حزم SDK العنوان https://api.lmuai.com بينما تتطلب أخرى https://api.lmuai.com/v1beta؟
+    a: "يعتمد ذلك على ما إذا كانت حزمة SDK تُلحق /v1beta بنفسها. تُلحق حزم Google الرسمية (Python google-genai، و JS @google/genai، و Gemini CLI) و langchain-google-genai اللاحقة /v1beta تلقائيًا، لذا مرّر https://api.lmuai.com دون لاحقة. أما Vercel AI SDK ‏(@ai-sdk/google) ومزوّد @ai-sdk/google في OpenCode فيعدّان /v1beta جزءًا من baseURL، لذا مرّر https://api.lmuai.com/v1beta."
+  - q: هل تستطيع حزمة OpenAI SDK استدعاء نماذج Gemini من LMU AI مباشرةً؟
+    a: "نعم. اضبط base_url على https://api.lmuai.com/v1، و api_key على مفتاح sk- الخاص بك من LMU AI، و model على معرّف نموذج Gemini متاح مثل gemini-3.1-pro-preview أو gemini-3.8-flash. وللحصول على اقتباسات منظّمة من بحث Google أو توليد الصور الأصلي من Gemini، استخدم نقطة نهاية Gemini الأصلية بدلاً من ذلك."
+  - q: ماذا لو تعطل استدعاء الأدوات أثناء حلقات الوكلاء متعددة الخطوات في Cline أو Roo Code؟
+    a: "إذا كنت تستخدم المسار المتوافق مع OpenAI ولاحظت سقوط معاملات الأدوات أو انقطاع الاستدلال متعدد الخطوات، فبدّل إلى مزوّد Google Gemini الأصلي مع تفعيل Use custom base URL وضبطه على https://api.lmuai.com للحفاظ على توقيعات التفكير ومخططات الأدوات الأصلية."
+---
+
+يدعم LMU AI كلًّا من **بروتوكول Gemini الأصلي `v1beta`** و**البروتوكول المتوافق مع OpenAI `/v1`**. ويعمل مفتاح API واحد يبدأ بـ `sk-` من مجموعة تدعم Gemini عبر وكلاء الطرفية، وإضافات بيئات التطوير (IDE)، وتطبيقات سطح المكتب، وحزم تطوير التطبيقات (SDKs).
+
+<CN>
+
+<Callout type="info" title="ملاحظة للموقع الصيني: تأكد من أن مجموعة مفتاحك تتضمن Gemini">
+
+تعرض لوحة التحكم الخاصة بالموقع الصيني مجموعات النماذج الصينية افتراضيًا. إذا كانت مجموعة مفتاح API الخاص بك لا تتضمن نماذج Gemini، فأنشئ مفتاحًا ضمن مجموعة تدعم Gemini على الموقع الدولي (حسابك ومفاتيحك ورصيدك مشتركة بين الموقعين).
+
+</Callout>
+
+</CN>
+
+---
+
+## 1. اختيار البروتوكول و Base URL الصحيحين
+
+تتوقع الأدوات وحزم SDK المختلفة لواحق مسار URL مختلفة — والخطأ في ذلك هو السبب الأول لأخطاء `404`. ابدأ باختيار البروتوكول المناسب:
+
+| الجانب | بروتوكول Gemini الأصلي (موصى به) | البروتوكول المتوافق مع OpenAI (خيار بديل شامل) |
+|---|---|---|
+| **Base URL النموذجي** | `https://api.lmuai.com` (تتطلب بعض حزم SDK لاحقة `/v1beta`؛ راجع الجدول أدناه) | `https://api.lmuai.com/v1` (**يجب أن يتضمّن** `/v1`) |
+| **ترويسة المصادقة** | `x-goog-api-key: sk-...` (يُقبل Bearer أيضًا) | `Authorization: Bearer sk-...` |
+| **نقاط القوة** | يحافظ على استدعاء الأدوات الأصلي متعدد الأدوار، وتوقيعات التفكير (thought signatures)، والإدخال متعدد الوسائط، وبيانات إسناد البحث، وتوليد الصور الأصلي | مدعوم تلقائيًا من معظم المحررات والعملاء التي تفتقر إلى حقل مضيف Gemini مخصص |
+| **الأدوات النموذجية** | Gemini CLI، وحزم Google GenAI SDKs، و Vercel AI SDK، و OpenCode (`@ai-sdk/google`)، و Roo Code / Kilo Code (الوضع الأصلي)، و Cherry Studio | Cursor، و Trae، و Cline / Roo Code / Kilo Code (وضع التوافق مع OpenAI)، و Chatbox، و Hermes Agent، و Crush، و OpenAI SDK |
+
+**معرّفات نماذج Gemini المتاحة الشائعة** (راجع [النماذج](../guide/models) للقائمة الكاملة):
+
+- الرائد: `gemini-3.1-pro-preview`
+- السريع: `gemini-3.8-flash`، `gemini-3.7-flash`، `gemini-3.6-flash`
+- الخفيف: `gemini-3.5-flash-lite`
+
+---
+
+## 2. Google Antigravity (IDE / Desktop / CLI): الدعم الحالي والبدائل العملية
+
+يتساءل العديد من المستخدمين عمّا إذا كان بإمكانهم إدخال مفتاح Gemini API خارجي مباشرةً في **Google Antigravity** (Antigravity IDE أو Antigravity 2.0 أو أداة `agy` CLI). إليك السلوك المتحقّق منه:
+
+<Callout type="warn" title="الوكيل المدمج في Antigravity لا يدعم BYOK أصلاً ولا عناوين Base URL مخصصة">
+
+- تصادق دردشة الوكيل المدمج والإكمال التلقائي Tab في Antigravity IDE و Antigravity 2.0 وأداة `agy` CLI عبر تسجيل الدخول بحساب Google ‏(OAuth) أو عبر Google Cloud Antigravity Enterprise Gateway في بيئات الشركات. ولا تتوافر حقول BYOK أصلية أو نقاط نهاية خارجية مخصصة للوكيل المدمج.
+- ضبط `GOOGLE_GEMINI_BASE_URL` في الصدفة **لا** يعيد توجيه حركة مرور الوكيل المدمج في Antigravity.
+
+</Callout>
+
+إذا كنت تعمل داخل **Antigravity IDE** وتريد استخدام واجهة Gemini API الخارجية من LMU AI، فثلاثة خيارات عملية تعمل اليوم:
+
+### الخيار 1: تشغيل Gemini CLI في الطرفية المدمجة داخل Antigravity (الأكثر مباشرة)
+
+افتح الطرفية المدمجة في Antigravity IDE (`` Ctrl + ` ``) وشغّل [Gemini CLI](./gemini-cli) مهيّأً مع LMU AI:
+
+1. اتبع [دليل إعداد Gemini CLI](./gemini-cli) لتهيئة `~/.gemini/.env` (`GOOGLE_GEMINI_BASE_URL=https://api.lmuai.com` + `GEMINI_API_KEY`) و`~/.gemini/settings.json`
+2. نفّذ `gemini` في الطرفية المدمجة لتنفيذ تعديلات ومهام الوكيل مباشرةً داخل مساحة عملك
+
+### الخيار 2: تثبيت إضافات وكلاء VS Code في Antigravity IDE
+
+بما أن Antigravity IDE مبني على VS Code، فهو يدعم إضافات VS Code:
+
+1. افتح الإضافات (`Cmd+Shift+X` / `Ctrl+Shift+X`) وثبّت **Cline** أو **Roo Code** أو **Kilo Code**
+2. إذا كانت الإضافة غير موجودة في المتجر المدمج (Open VSX)، فنزّل حزمة `.vsix` الخاصة بها واختر **Install from VSIX** من قائمة `…` في لوحة الإضافات
+3. وجّه الإضافة إلى `https://api.lmuai.com` ومفتاح `sk-` الخاص بك باستخدام إعدادات [Cline / Roo Code / Kilo Code](#cline-roo-code-kilo-code) أدناه
+
+> لتشغيل وكيل Claude أو النماذج الصينية داخل Antigravity IDE، يمكنك أيضًا تثبيت [إضافة Claude Code](./claude-code-vscode).
+
+### الخيار 3: استدعاء حزم Gemini SDK الخارجية من خوادم MCP أو السكربتات في Antigravity
+
+عند بناء خوادم MCP مخصصة أو سكربتات مساعدة أو مهارات يستدعيها Antigravity، استخدم حزمة `google-genai` أو `@google/genai` أو `openai` الرسمية الموجّهة إلى `https://api.lmuai.com` (راجع [القسم 4: واجهات API الخارجية وحزم SDK الشائعة](#sdk-integrations)).
+
+---
+
+## 3. أدوات الوكلاء الخارجية
+
+### Gemini CLI
+
+يدعم وكيل الطرفية مفتوح المصدر من Google كلاًّ من `GOOGLE_GEMINI_BASE_URL` و`GEMINI_API_KEY` أصلاً. راجع [دليل Gemini CLI](./gemini-cli) المخصص للتثبيت، وإعداد macOS / Linux / Windows / CC Switch، واستكشاف الأخطاء وإصلاحها.
+
+الحد الأدنى لملفَي `~/.gemini/.env` و`~/.gemini/settings.json`:
+
+```dotenv
+GOOGLE_GEMINI_BASE_URL=https://api.lmuai.com
+GEMINI_API_KEY=sk-replace-with-your-lmuai-key
+GEMINI_MODEL=gemini-3.1-pro-preview
+```
+
+```json
+{
+  "security": {
+    "auth": {
+      "selectedType": "gemini-api-key"
+    }
+  }
+}
+```
+
+---
+
+### OpenCode
+
+يدعم OpenCode نماذج Gemini إما عبر المزوّد الأصلي `@ai-sdk/google` أو عبر مزوّد متوافق مع OpenAI. عدّل الملف `~/.config/opencode/opencode.json` (راجع [دليل OpenCode](./opencode) الكامل):
+
+<Tabs items={['Gemini الأصلي (@ai-sdk/google، موصى به)', 'متوافق مع OpenAI']}>
+<Tab value="Gemini الأصلي (@ai-sdk/google، موصى به)">
+
+```json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "provider": {
+    "google": {
+      "npm": "@ai-sdk/google",
+      "name": "LMU AI Gemini",
+      "options": {
+        "baseURL": "https://api.lmuai.com/v1beta",
+        "apiKey": "sk-replace-with-your-lmuai-key"
+      },
+      "models": {
+        "gemini-3.1-pro-preview": { "name": "Gemini 3.1 Pro Preview" },
+        "gemini-3.8-flash": { "name": "Gemini 3.8 Flash" }
+      }
+    }
+  }
+}
+```
+
+<Callout type="warn" title="أضف اللاحقة /v1beta هنا">
+
+يتوقّع `@ai-sdk/google` وجود `/v1beta` كجزء من `baseURL`، لذا اضبطه على `https://api.lmuai.com/v1beta`.
+
+</Callout>
+
+</Tab>
+<Tab value="متوافق مع OpenAI">
+
+```json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "provider": {
+    "lmuai-gemini": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "LMU AI Gemini (OpenAI)",
+      "options": {
+        "baseURL": "https://api.lmuai.com/v1",
+        "apiKey": "sk-replace-with-your-lmuai-key"
+      },
+      "models": {
+        "gemini-3.1-pro-preview": { "name": "Gemini 3.1 Pro Preview" },
+        "gemini-3.8-flash": { "name": "Gemini 3.8 Flash" }
+      }
+    }
+  }
+}
+```
+
+</Tab>
+</Tabs>
+
+---
+
+### Cline / Roo Code / Kilo Code [#cline-roo-code-kilo-code]
+
+يعمل في VS Code و Antigravity IDE و Cursor و Trae و JetBrains (راجع [IDEA Kilo Code](./kilo-code-idea)).
+
+<Tabs items={['OpenAI Compatible (الأكثر موثوقية)', 'Google Gemini الأصلي (الأفضل لاستدعاء الأدوات)']}>
+<Tab value="OpenAI Compatible (الأكثر موثوقية)">
+
+عندما تخفي الإصدارات الأحدث من العملاء حقول Base URL المخصصة للمزوّدين الأصليين أو تحذفها، يكون **OpenAI Compatible** الخيار الأكثر موثوقية:
+
+| الحقل | القيمة |
+|---|---|
+| **API Provider** | `OpenAI Compatible` |
+| **Base URL** | `https://api.lmuai.com/v1` |
+| **API Key** | مفتاح `sk-` الخاص بك من LMU AI |
+| **Model ID** | `gemini-3.1-pro-preview` أو `gemini-3.8-flash` |
+
+</Tab>
+<Tab value="Google Gemini الأصلي (الأفضل لاستدعاء الأدوات)">
+
+إذا كان إصدار الإضافة لديك يعرض حقل Base URL مخصصًا ضمن مزوّد **Google Gemini**، ففضّله للحفاظ على توقيعات التفكير متعددة الأدوار واستدعاء الدوال الأصلي:
+
+| الحقل | القيمة |
+|---|---|
+| **API Provider** | `Google Gemini` |
+| **Google Gemini API Key** | مفتاح `sk-` الخاص بك من LMU AI |
+| **Use custom base URL** | مُفعّل |
+| **Base URL** | `https://api.lmuai.com` (بدون `/v1beta`) |
+| **Model** | `gemini-3.1-pro-preview` أو `gemini-3.8-flash` |
+
+</Tab>
+</Tabs>
+
+---
+
+### Cursor / Trae
+
+يتصل Cursor و Trae بالنماذج الخارجية عبر **البروتوكول المتوافق مع OpenAI** (راجع [Cursor](./cursor) و[Trae](./trae)):
+
+- **Base URL**: `https://api.lmuai.com/v1`
+- **API Key**: مفتاح `sk-` الخاص بك من LMU AI
+- **Custom Model IDs**: أضف `gemini-3.1-pro-preview` و`gemini-3.8-flash`
+
+> في Cursor، تنطبق نقاط النهاية الخارجية المخصصة على لوحة **Chat / Plan** فقط؛ بينما يبقى Composer والإكمال التلقائي Tab على الواجهة الخلفية الرسمية لـ Cursor.
+
+---
+
+### Cherry Studio / Chatbox / Hermes Agent / Crush
+
+| العميل | الإعداد | Base URL / مضيف الـ API | الدليل الكامل |
+|---|---|---|---|
+| **Cherry Studio** | أضف مزوّد `Gemini` (أو مزوّدًا متوافقًا مع `OpenAI`) | `https://api.lmuai.com` لـ Gemini؛ و `https://api.lmuai.com/v1` للتوافق مع OpenAI | [Cherry Studio](./cherry) |
+| **Chatbox** | أضف مزوّدًا مخصصًا متوافقًا مع OpenAI وأدخل معرّفات نماذج Gemini | `https://api.lmuai.com/v1` | [Chatbox](./chatbox) |
+| **Hermes Agent** | اضبط `model` في `~/.hermes/config.yaml` على `gemini-3.1-pro-preview` أو `gemini-3.8-flash` | `https://api.lmuai.com/v1` | [Hermes Agent](./hermes) |
+| **Crush** | استخدم `--type openai-compat` في `crushrc`، ثم سجّل معرّفات Gemini عبر `model add` | `https://api.lmuai.com/v1` | [Crush](./crush) |
+
+---
+
+## 4. واجهات API الخارجية وحزم SDK الشائعة [#sdk-integrations]
+
+### ورقة مرجعية سريعة لعناوين Base URL في حزم SDK
+
+| SDK / إطار العمل | البروتوكول | Base URL | لاحقة الإصدار؟ |
+|---|---|---|---|
+| Python `google-genai` | Gemini الأصلي | `https://api.lmuai.com` | **بدون** `/v1beta` |
+| JS / TS `@google/genai` | Gemini الأصلي | `https://api.lmuai.com` | **بدون** `/v1beta` |
+| Vercel AI SDK `@ai-sdk/google` | Gemini الأصلي | `https://api.lmuai.com/v1beta` | **يتطلب** `/v1beta` |
+| LangChain `langchain-google-genai` | Gemini الأصلي | `https://api.lmuai.com` | **بدون** `/v1beta` |
+| LiteLLM (`gemini/...`) | Gemini الأصلي | `https://api.lmuai.com` | احذفها افتراضيًا (جرّب `/v1beta` فقط إذا تطلّب إصدار أقدم ذلك) |
+| OpenAI SDK (Python / Node) | متوافق مع OpenAI | `https://api.lmuai.com/v1` | **يتطلب** `/v1` |
+| `curl` / HTTP خام | Gemini الأصلي | `https://api.lmuai.com/v1beta/models/{model}:generateContent` | المسار الكامل |
+
+---
+
+### 1. حزمة Python الرسمية (`google-genai`)
+
+```bash
+pip install google-genai
+```
+
+```python
+from google import genai
+from google.genai import types
+
+client = genai.Client(
+    api_key="sk-replace-with-your-lmuai-key",
+    http_options=types.HttpOptions(
+        base_url="https://api.lmuai.com",
+    ),
+)
+
+response = client.models.generate_content(
+    model="gemini-3.8-flash",
+    contents="Explain MCP in one sentence.",
+)
+print(response.text)
+```
+
+---
+
+### 2. حزمة Node.js / TypeScript الرسمية (`@google/genai`)
+
+```bash
+npm install @google/genai
+```
+
+```typescript
+import { GoogleGenAI } from '@google/genai';
+
+const ai = new GoogleGenAI({
+  apiKey: 'sk-replace-with-your-lmuai-key',
+  httpOptions: {
+    baseUrl: 'https://api.lmuai.com',
+  },
+});
+
+const response = await ai.models.generateContent({
+  model: 'gemini-3.8-flash',
+  contents: 'Explain MCP in one sentence.',
+});
+
+console.log(response.text);
+```
+
+---
+
+### 3. Vercel AI SDK (`@ai-sdk/google`)
+
+```bash
+npm install ai @ai-sdk/google
+```
+
+```typescript
+import { createGoogleGenerativeAI } from '@ai-sdk/google';
+import { generateText } from 'ai';
+
+const google = createGoogleGenerativeAI({
+  apiKey: 'sk-replace-with-your-lmuai-key',
+  baseURL: 'https://api.lmuai.com/v1beta', // /v1beta مطلوب هنا
+});
+
+const { text } = await generateText({
+  model: google('gemini-3.8-flash'),
+  prompt: 'Explain MCP in one sentence.',
+});
+
+console.log(text);
+```
+
+---
+
+### 4. LangChain (`langchain-google-genai`)
+
+```bash
+pip install langchain-google-genai
+```
+
+```python
+from langchain_google_genai import ChatGoogleGenerativeAI
+
+llm = ChatGoogleGenerativeAI(
+    model="gemini-3.8-flash",
+    base_url="https://api.lmuai.com",
+    google_api_key="sk-replace-with-your-lmuai-key",
+)
+
+resp = llm.invoke("Explain MCP in one sentence.")
+print(resp.content)
+```
+
+---
+
+### 5. LiteLLM (Python SDK و Proxy)
+
+استخدم بادئة النموذج `gemini/` للمصادقة بمفتاح API على نمط AI Studio (**لا** تستخدم `vertex_ai/` الذي يتطلب بيانات اعتماد حساب خدمة GCP):
+
+<Tabs items={['Python SDK', 'LiteLLM Proxy (config.yaml)']}>
+<Tab value="Python SDK">
+
+```python
+from litellm import completion
+
+resp = completion(
+    model="gemini/gemini-3.8-flash",
+    messages=[{"role": "user", "content": "Hello"}],
+    api_base="https://api.lmuai.com",
+    api_key="sk-replace-with-your-lmuai-key",
+)
+print(resp.choices[0].message.content)
+```
+
+</Tab>
+<Tab value="LiteLLM Proxy (config.yaml)">
+
+```yaml
+model_list:
+  - model_name: gemini-3.8-flash
+    litellm_params:
+      model: gemini/gemini-3.8-flash
+      api_base: "https://api.lmuai.com"
+      api_key: os.environ/GEMINI_API_KEY
+```
+
+</Tab>
+</Tabs>
+
+---
+
+### 6. استدعاء Gemini عبر OpenAI SDK (وضع التوافق)
+
+إذا كانت قاعدة الشيفرة لديك تستخدم OpenAI SDK بالفعل، فيمكنك استدعاء نماذج Gemini مباشرةً دون تغيير كود العميل:
+
+```python
+from openai import OpenAI
+
+client = OpenAI(
+    base_url="https://api.lmuai.com/v1",
+    api_key="sk-replace-with-your-lmuai-key",
+)
+
+resp = client.chat.completions.create(
+    model="gemini-3.8-flash",
+    messages=[{"role": "user", "content": "Explain MCP in one sentence."}],
+)
+print(resp.choices[0].message.content)
+```
+
+---
+
+### 7. واجهة REST الأصلية / `curl`
+
+<Tabs items={['دون بث (generateContent)', 'مع البث (streamGenerateContent)']}>
+<Tab value="دون بث (generateContent)">
+
+```bash
+curl -X POST \
+  'https://api.lmuai.com/v1beta/models/gemini-3.8-flash:generateContent' \
+  -H 'x-goog-api-key: sk-replace-with-your-lmuai-key' \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "contents": [{
+      "role": "user",
+      "parts": [{"text": "Explain MCP in one sentence."}]
+    }]
+  }'
+```
+
+</Tab>
+<Tab value="مع البث (streamGenerateContent)">
+
+```bash
+curl -N -X POST \
+  'https://api.lmuai.com/v1beta/models/gemini-3.8-flash:streamGenerateContent?alt=sse' \
+  -H 'x-goog-api-key: sk-replace-with-your-lmuai-key' \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "contents": [{
+      "role": "user",
+      "parts": [{"text": "Explain MCP in one sentence."}]
+    }]
+  }'
+```
+
+</Tab>
+</Tabs>
+
+---
+
+## 5. استكشاف الأخطاء وإصلاحها
+
+| العَرَض | السبب المعتاد | الحل |
+|---|---|---|
+| `404 Not Found` | لاحقة Base URL خاطئة (مثل إضافة `/v1beta` في `google-genai` / Gemini CLI، أو حذف `/v1beta` في `@ai-sdk/google`، أو حذف `/v1` في OpenAI SDK) | طابِق اللاحقة مع الورقة المرجعية لعناوين Base URL في حزم SDK أعلاه |
+| `401 Unauthorized` | مفتاح غير صالح أو ترويسة `x-goog-api-key` مفقودة في الطلبات الأصلية | تحقّق من مفتاح `sk-` الخاص بك في لوحة التحكم؛ أرسل `x-goog-api-key` لاستدعاءات Gemini الأصلية |
+| النموذج غير متاح / `No available accounts` | لا تتضمن مجموعة مفتاحك نموذج Gemini المطلوب | راجع **Available Models** في لوحة التحكم أو بدّل إلى مفتاح مجموعة يدعم Gemini |
+| فشل استدعاءات الأدوات متعددة الخطوات في وكلاء البرمجة | الترجمة المتوافقة مع OpenAI تُسقط توقيعات التفكير الأصلية أو مخططات الأدوات في Gemini | بدّل الإضافة/الأداة إلى وضع مزوّد **Google Gemini** الأصلي |
+| الحاجة إلى إسناد البحث على الويب أو توليد الصور | كلاهما يعتمد على حقول طلب Gemini الأصلية | راجع [واجهة API للبحث على الويب في Gemini](/ar/docs/api/gemini-search) و[واجهة Gemini Image API](/ar/docs/api/gemini-image) |
+
+للاطلاع على قواعد البروتوكولات الكاملة راجع [بروتوكولات الـ API](../guide/api-protocols)؛ ولرموز حالة HTTP راجع [رموز الأخطاء](../guide/errors).

@@ -56,7 +56,7 @@ Equivocarse causa 400 / 401 / 404. Antes de configurar una herramienta o escribi
 |------|----------|----------|
 | **Protocolo Anthropic** | `https://api.lmuai.com` | Claude Code (CLI / escritorio / extensión de VS Code), el SDK oficial `anthropic`, Cherry Studio, Kilo Code con modelos Claude / chinos, cualquier cliente compatible con Anthropic |
 | **Compatible con OpenAI** | `https://api.lmuai.com/v1` | Codex CLI, Codex App, Cursor / Cline / Roo Code / OpenCode, el SDK oficial `openai`, extensiones de VS Code con GPT, cualquier cliente compatible con OpenAI |
-| **Gemini nativo v1beta** | `https://api.lmuai.com` | SDK / clientes HTTP nativos de Gemini, texto a imagen e imagen a imagen de Gemini, lista de modelos y `generateContent` |
+| **Gemini nativo v1beta** | `https://api.lmuai.com` | Gemini CLI, SDK nativos de Gemini (`google-genai` / `@google/genai`) y clientes HTTP, texto a imagen e imagen a imagen de Gemini, lista de modelos y `generateContent` |
 
 Los tres protocolos usan la clave de LMU AI que comienza con `sk-`:
 
@@ -213,6 +213,12 @@ Añade la herramienta `google_search` a una solicitud `generateContent` para bus
 
 </Callout>
 
+<Callout type="info" title="¿Usas Gemini CLI, agentes de programación o SDKs?">
+
+Consulta la [guía de configuración de Gemini CLI](/es/docs/tools/gemini-cli) y [API de Gemini de terceros en herramientas de agentes y SDKs](/es/docs/tools/gemini-third-party-tools) para ver ejemplos de Antigravity, OpenCode, Cline / Roo Code / Kilo Code, Cherry Studio y SDKs de Python / TypeScript / LangChain / LiteLLM.
+
+</Callout>
+
 ---
 
 ## El protocolo y los modelos disponibles son dos cosas diferentes [#protocol-vs-models]
@@ -272,5 +278,6 @@ Una vez que tengas el protocolo y la Base URL correctos, elige la herramienta qu
 - [Claude Code CLI](/es/docs/tools/claude-code) · [Escritorio](/es/docs/tools/claude-code-desktop) · [Extensión de VS Code](/es/docs/tools/claude-code-vscode)
 - [Codex CLI · Windows](/es/docs/tools/codex-cli-windows) · [Mac/Linux](/es/docs/tools/codex-cli-mac) · [Servidor](/es/docs/tools/codex-cli-server)
 - [Codex App de escritorio](/es/docs/tools/codex-app) · [Extensión de VS Code / Cursor / Trae](/es/docs/tools/vscode-plugin)
+- [Gemini CLI](/es/docs/tools/gemini-cli) · [API de Gemini de terceros en herramientas de agentes y SDKs](/es/docs/tools/gemini-third-party-tools)
 - [OpenCode](/es/docs/tools/opencode) · [Cherry Studio](/es/docs/tools/cherry) · [IDEA Kilo Code](/es/docs/tools/kilo-code-idea) · [Hermes Agent](/es/docs/tools/hermes)
 - [API de imagen de Gemini](/es/docs/api/gemini-image) · [API de imagen de GPT](/es/docs/api/gpt-image) · [API de imagen de Grok](/es/docs/api/grok-image) · [API de imagen por lotes de Gemini](/es/docs/api/gemini-image-batch) · [API de generación de video](/es/docs/api/video-generation) · [API de búsqueda web de Gemini](/es/docs/api/gemini-search) · [API de búsqueda web de Claude](/es/docs/api/claude-web-search)
