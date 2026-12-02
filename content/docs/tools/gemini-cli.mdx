@@ -21,7 +21,7 @@ alternateNames:
   - Google Gemini CLI 中转配置
 faq:
   - q: Gemini CLI 怎么接入第三方 Gemini API？
-    a: "安装 @google/gemini-cli 后，在 ~/.gemini/.env 中写入 GOOGLE_GEMINI_BASE_URL=https://api.lmuai.com 与 GEMINI_API_KEY=你的sk-密钥，并在 ~/.gemini/settings.json 中将 security.auth.selectedType 设为 gemini-api-key，即可直接走灵眸 Gemini 原生协议。"
+    a: "最简单的方式是在灵眸控制台「API 密钥」列表点击「导入到 CCS」一键导入到 CC Switch，然后在 CC Switch 的 Gemini CLI 页面启用即可。也可以手动在 ~/.gemini/.env 中写入 GOOGLE_GEMINI_BASE_URL=https://api.lmuai.com 与 GEMINI_API_KEY=你的sk-密钥，并在 ~/.gemini/settings.json 中将 security.auth.selectedType 设为 gemini-api-key。"
   - q: GOOGLE_GEMINI_BASE_URL 要不要加 /v1beta 或 /v1 后缀？
     a: "不要加。填根地址 https://api.lmuai.com 即可。Gemini CLI 底层使用 Google GenAI SDK，会自动拼接 /v1beta/models/... 路径；手动加 /v1beta 会导致路径重复报 404。"
   - q: 启动 Gemini CLI 仍然弹出 Google 账号 OAuth 登录怎么办？
@@ -99,9 +99,31 @@ npx @google/gemini-cli --version
 
 ## 第二步：配置第三方 Gemini API
 
-下面提供三种配置方式，任选其一即可。**推荐方式一（配置文件持久化）**，不污染全局 Shell 环境，也方便随时切换。
+下面提供三种配置方式，任选其一即可。**推荐方式一（灵眸后台「导入到 CCS」一键导入）**，无需手写配置文件；如果你在服务器或无界面环境中使用，可选择方式二或方式三。
 
-### 方式一：写入 `~/.gemini/.env` 与 `settings.json`（推荐）
+### 方式一：通过灵眸后台「导入到 CCS」一键导入（最简单，推荐）
+
+如果你已安装 [CC Switch](./cc-switch) 桌面工具，可以直接从灵眸后台一键导入密钥并在 CCS 中启用：
+
+1. 安装并至少启动一次 [CC Switch](./cc-switch)（保持在后台运行，确保系统已注册其 URL 协议）
+2. 登录灵眸控制台进入左侧「**API 密钥**」，找到支持 Gemini 的密钥行（如 `Gemini-官方API` 分组密钥或通用密钥），在右侧「操作」列点击「**导入到 CCS**」：
+
+![灵眸后台 API 密钥列表中点击「导入到 CCS」按钮](/images/tools/gemini-cli/import-to-ccs.png)
+
+3. 浏览器弹出确认框时点击「**允许 / 打开**」，CC Switch 会自动导入你的 API Key 与灵眸端点（`https://api.lmuai.com`）
+4. 打开 CC Switch，在左侧切到 **Gemini CLI** 图标，点击 **LMU AI · 灵眸** 右侧的启用按钮，看到状态变为「**使用中**」即完成配置（CC Switch 会自动写入 `~/.gemini/.env` 与 `~/.gemini/settings.json`）：
+
+![在 CC Switch 的 Gemini CLI 页面启用 LMU AI · 灵眸配置](/images/tools/gemini-cli/ccs-enable-gemini.png)
+
+5. 如果终端里已经打开了 Gemini CLI，**重启一次会话**即可生效
+
+<Callout type="info" title="也可以在 CC Switch 中手动添加">
+
+如果浏览器拦截了协议跳转，或你想手动维护多个分组配置，也可以在 CC Switch 的 Gemini CLI 页面右上角点击「**+ 添加供应商**」，填入 Base URL `https://api.lmuai.com`、你的 `sk-` 密钥与模型名后启用。遇到跳转无响应见 [CC Switch 常见问题](./cc-switch#常见问题)。
+
+</Callout>
+
+### 方式二：手动写入 `~/.gemini/.env` 与 `settings.json`（配置文件持久化）
 
 Gemini CLI 启动时会自动读取用户目录 `~/.gemini/.env`（Windows 为 `%USERPROFILE%\.gemini\.env`）中的环境变量，以及 `~/.gemini/settings.json` 中的认证与模型设置。
 
@@ -170,7 +192,7 @@ GEMINI_MODEL=gemini-3.1-pro-preview
 
 </Callout>
 
-### 方式二：使用 Shell 环境变量（适合 CI/CD 或临时会话）
+### 方式三：使用 Shell 环境变量（适合 CI/CD 或临时会话）
 
 如果希望在当前终端或自动化脚本中临时指定配置：
 
@@ -202,19 +224,6 @@ $env:GEMINI_MODEL = "gemini-3.1-pro-preview"
 系统环境变量会覆盖 `~/.gemini/.env` 中的同名变量。如果同时配了两边，修改 `.env` 后不生效，优先排查 Shell 里是否还 `export` 了旧值。
 
 </Callout>
-
-### 方式三：使用 CC Switch 图形化管理
-
-如果你同时在用 Claude Code、Codex 与 Gemini CLI，可以用 [CC Switch](./cc-switch) 统一管理多套配置：
-
-1. 打开 CC Switch，切换到 **Gemini** 标签页
-2. 点击新增（`+`），填写：
-   - **名称**：随意（如 `灵眸 Gemini`）
-   - **Base URL**：`https://api.lmuai.com`
-   - **API Key**：你的 `sk-` 密钥
-   - **Model**：`gemini-3.1-pro-preview` 或 `gemini-3.8-flash`
-3. 保存并点击启用——CC Switch 会自动更新 `~/.gemini/.env` 与 `~/.gemini/settings.json`
-4. **重启已打开的 Gemini CLI 会话**使配置生效
 
 ---
 

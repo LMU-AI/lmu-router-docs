@@ -99,9 +99,31 @@ npx @google/gemini-cli --version
 
 ## Étape 2 : Configurer l'API Gemini tierce
 
-Choisissez l'une des trois méthodes ci-dessous. La **Méthode 1 (fichiers de configuration persistants)** est recommandée car elle garde votre profil shell global propre et reste facile à mettre à jour.
+Choisissez l'une des trois méthodes ci-dessous. La **Méthode 1 (importation en un clic « Import to CCS » depuis la console LMU AI)** est la plus rapide et évite toute édition manuelle ; sur serveur sans interface graphique ou en CI, utilisez la Méthode 2 ou la Méthode 3.
 
-### Méthode 1 : Écrire `~/.gemini/.env` et `settings.json` (recommandé)
+### Méthode 1 : Importation en un clic « Import to CCS » depuis la console LMU AI (la plus simple, recommandé)
+
+Si vous utilisez l'application de bureau [CC Switch](./cc-switch), vous pouvez importer votre clé directement depuis la console et l'activer en un clic :
+
+1. Installez et lancez [CC Switch](./cc-switch) au moins une fois (gardez-le ouvert pour que son protocole URL soit enregistré)
+2. Connectez-vous à la console LMU AI, ouvrez **API Keys**, repérez une clé compatible Gemini (groupe `Gemini-官方API` ou clé universelle) et cliquez sur **Import to CCS** (`导入到 CCS`) dans la colonne Actions :
+
+![Cliquez sur Import to CCS à côté de votre clé Gemini dans la console LMU AI](/images/tools/gemini-cli/import-to-ccs.png)
+
+3. Lorsque le navigateur demande l'autorisation d'ouvrir CC Switch, cliquez sur **Autoriser / Ouvrir** — CC Switch importe automatiquement votre clé API et le point de terminaison LMU AI (`https://api.lmuai.com`)
+4. Dans CC Switch, sélectionnez l'icône **Gemini CLI** dans la barre latérale gauche puis activez **LMU AI · 灵眸** jusqu'à afficher le statut actif (`使用中`). CC Switch écrit automatiquement `~/.gemini/.env` et `~/.gemini/settings.json` :
+
+![Activez LMU AI dans l'onglet Gemini CLI de CC Switch](/images/tools/gemini-cli/ccs-enable-gemini.png)
+
+5. Si Gemini CLI est déjà ouvert dans un terminal, **redémarrez la session** pour appliquer la nouvelle configuration
+
+<Callout type="info" title="Vous préférez l'ajouter manuellement dans CC Switch ?">
+
+Si votre navigateur bloque la redirection de protocole ou si vous souhaitez gérer plusieurs groupes manuellement, cliquez sur **+ Add Provider** en haut à droite de l'onglet Gemini CLI dans CC Switch et renseignez la Base URL `https://api.lmuai.com`, votre clé `sk-` et le modèle. En cas de problème de redirection, consultez le [guide CC Switch](./cc-switch).
+
+</Callout>
+
+### Méthode 2 : Écrire `~/.gemini/.env` et `settings.json` manuellement (fichiers persistants)
 
 Gemini CLI charge automatiquement les variables d'environnement depuis `~/.gemini/.env` (`%USERPROFILE%\.gemini\.env` sous Windows) ainsi que les préférences d'authentification et de modèle depuis `~/.gemini/settings.json`.
 
@@ -170,7 +192,7 @@ Définissez `GOOGLE_GEMINI_BASE_URL` sur l'hôte nu `https://api.lmuai.com` :
 
 </Callout>
 
-### Méthode 2 : Variables d'environnement shell (pour CI/CD ou sessions temporaires)
+### Méthode 3 : Variables d'environnement shell (pour CI/CD ou sessions temporaires)
 
 Pour configurer uniquement la session shell actuelle ou un pipeline automatisé :
 
@@ -202,19 +224,6 @@ $env:GEMINI_MODEL = "gemini-3.1-pro-preview"
 Les variables d'environnement du shell ont la priorité sur `~/.gemini/.env`. Si la modification de `.env` reste sans effet, vérifiez si votre shell exporte déjà une ancienne valeur.
 
 </Callout>
-
-### Méthode 3 : Gérer visuellement avec CC Switch
-
-Si vous utilisez Claude Code, Codex et Gemini CLI côte à côte, [CC Switch](./cc-switch) peut gérer des profils pour chacun d'eux :
-
-1. Ouvrez CC Switch et passez à l'onglet **Gemini**
-2. Cliquez sur **Add (`+`)** et renseignez :
-   - **Name** : le nom de votre choix (par ex. `LMU AI Gemini`)
-   - **Base URL** : `https://api.lmuai.com`
-   - **API Key** : votre clé `sk-`
-   - **Model** : `gemini-3.1-pro-preview` ou `gemini-3.8-flash`
-3. Enregistrez et activez — CC Switch écrit `~/.gemini/.env` et `~/.gemini/settings.json` pour vous
-4. **Redémarrez toute session Gemini CLI ouverte** pour que les paramètres mis à jour prennent effet
 
 ---
 

@@ -99,9 +99,31 @@ npx @google/gemini-cli --version
 
 ## ステップ 2：サードパーティ Gemini API を設定する
 
-以下の 3 つの方法からいずれかを選択してください。グローバルのシェル設定ファイルを汚さず更新も簡単なため、**方法 1（永続設定ファイル）** を推奨します。
+以下の 3 つの方法からいずれかを選択してください。設定ファイルを手書きせずに済む **方法 1（LMU AI コンソールから「导入到 CCS」ワンクリックインポート）** を推奨します。GUI のないサーバーや CI 環境では方法 2 または方法 3 をご使用ください。
 
-### 方法 1：`~/.gemini/.env` と `settings.json` に書き込む（推奨）
+### 方法 1：LMU AI コンソールの「导入到 CCS」からワンクリックインポート（最も簡単・推奨）
+
+[CC Switch](./cc-switch) デスクトップアプリを使用している場合、コンソールからキーをワンクリックで取り込み、そのまま有効化できます：
+
+1. [CC Switch](./cc-switch) をインストールし、最低 1 回起動します（URL プロトコル登録のため常駐させたままにしてください）
+2. LMU AI コンソールにログインして **API Keys（API 密钥）** を開き、Gemini 対応グループのキー（`Gemini-官方API` グループキーまたはユニバーサルキー）の操作列にある **「导入到 CCS」** をクリックします：
+
+![LMU AI コンソールの API キー一覧で「导入到 CCS」ボタンをクリック](/images/tools/gemini-cli/import-to-ccs.png)
+
+3. ブラウザの確認ダイアログで **「許可 / 開く」** を選ぶと、CC Switch に API キーと LMU AI エンドポイント（`https://api.lmuai.com`）が自動登録されます
+4. CC Switch を開き、左サイドバーの **Gemini CLI** アイコンを選択して **LMU AI · 灵眸** の有効化ボタンをクリックし、ステータスが **「使用中」** になれば完了です（CC Switch が `~/.gemini/.env` と `~/.gemini/settings.json` を自動更新します）：
+
+![CC Switch の Gemini CLI タブで LMU AI · 灵眸を有効化](/images/tools/gemini-cli/ccs-enable-gemini.png)
+
+5. すでにターミナルで Gemini CLI を開いている場合は、**セッションを再起動**して反映させてください
+
+<Callout type="info" title="CC Switch に手動で追加する場合">
+
+ブラウザでプロトコル遷移がブロックされた場合や複数グループを手動管理したい場合は、CC Switch の Gemini CLI タブ右上の **「+ 添加供应商」** から Base URL `https://api.lmuai.com`、`sk-` キー、モデル名を入力して有効化できます。遷移できない場合は [CC Switch ガイド](./cc-switch) を参照してください。
+
+</Callout>
+
+### 方法 2：`~/.gemini/.env` と `settings.json` を手動作成する（永続設定ファイル）
 
 Gemini CLI は `~/.gemini/.env`（Windows では `%USERPROFILE%\.gemini\.env`）から環境変数を、また `~/.gemini/settings.json` から認証とモデル設定を自動的に読み込みます。
 
@@ -170,7 +192,7 @@ GEMINI_MODEL=gemini-3.1-pro-preview
 
 </Callout>
 
-### 方法 2：シェル環境変数（CI/CD や一時セッション向け）
+### 方法 3：シェル環境変数（CI/CD や一時セッション向け）
 
 現在のシェルセッションや自動化パイプラインのみに設定する場合：
 
@@ -202,19 +224,6 @@ $env:GEMINI_MODEL = "gemini-3.1-pro-preview"
 シェル環境変数は `~/.gemini/.env` より優先されます。`.env` を編集しても反映されない場合は、シェルで古い値がすでに export されていないか確認してください。
 
 </Callout>
-
-### 方法 3：CC Switch で視覚的に管理する
-
-Claude Code、Codex、Gemini CLI を併用している場合は、[CC Switch](./cc-switch) でまとめてプロファイルを管理できます：
-
-1. CC Switch を開き、**Gemini** タブに切り替えます
-2. **追加（`+`）** をクリックして以下を入力します：
-   - **Name**：任意の名前（例：`LMU AI Gemini`）
-   - **Base URL**：`https://api.lmuai.com`
-   - **API Key**：お使いの `sk-` キー
-   - **Model**：`gemini-3.1-pro-preview` または `gemini-3.8-flash`
-3. 保存して有効化すると、CC Switch が `~/.gemini/.env` と `~/.gemini/settings.json` を書き換えます
-4. 更新された設定を反映させるため、**開いている Gemini CLI セッションを再起動してください**
 
 ---
 
