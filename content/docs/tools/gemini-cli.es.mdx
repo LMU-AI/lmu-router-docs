@@ -99,9 +99,31 @@ npx @google/gemini-cli --version
 
 ## Paso 2: Configurar la API de Gemini de terceros
 
-Elige cualquiera de los tres métodos siguientes. Se recomienda el **Método 1 (archivos de configuración persistentes)** porque mantiene limpio tu perfil global de shell y es fácil de actualizar.
+Elige cualquiera de los tres métodos siguientes. Se recomienda el **Método 1 (importación en un clic «Import to CCS» desde la consola de LMU AI)** por ser el más rápido y no requerir edición manual; en servidores sin interfaz gráfica o entornos CI, usa el Método 2 o el Método 3.
 
-### Método 1: Escribir `~/.gemini/.env` y `settings.json` (recomendado)
+### Método 1: Importación en un clic «Import to CCS» desde la consola de LMU AI (más sencillo, recomendado)
+
+Si utilizas la aplicación de escritorio [CC Switch](./cc-switch), puedes importar tu clave directamente desde la consola y activarla en un clic:
+
+1. Instala e inicia [CC Switch](./cc-switch) al menos una vez (mantenlo abierto para que registre su protocolo URL)
+2. Inicia sesión en la consola de LMU AI, abre **API Keys**, localiza una clave con acceso a Gemini (por ejemplo, del grupo `Gemini-官方API` o una clave universal) y haz clic en **Import to CCS** (`导入到 CCS`) en la columna de acciones:
+
+![Haz clic en Import to CCS junto a tu clave Gemini en la consola de LMU AI](/images/tools/gemini-cli/import-to-ccs.png)
+
+3. Cuando el navegador pida permiso para abrir CC Switch, haz clic en **Permitir / Abrir** — CC Switch importará automáticamente tu clave API y el endpoint de LMU AI (`https://api.lmuai.com`)
+4. Abre CC Switch, selecciona el ícono de **Gemini CLI** en la barra lateral izquierda y activa **LMU AI · 灵眸** hasta que muestre el estado activo (`使用中`). CC Switch escribirá `~/.gemini/.env` y `~/.gemini/settings.json` automáticamente:
+
+![Activa LMU AI en la pestaña Gemini CLI de CC Switch](/images/tools/gemini-cli/ccs-enable-gemini.png)
+
+5. Si ya tenías Gemini CLI abierto en la terminal, **reinicia la sesión** para que se aplique la nueva configuración
+
+<Callout type="info" title="¿Prefieres agregarlo manualmente en CC Switch?">
+
+Si tu navegador bloquea el salto de protocolo o quieres administrar varios grupos manualmente, haz clic en **+ Add Provider** en la esquina superior derecha de la pestaña Gemini CLI en CC Switch e ingresa la Base URL `https://api.lmuai.com`, tu clave `sk-` y el modelo. Para solucionar bloqueos de protocolo, consulta la [guía de CC Switch](./cc-switch).
+
+</Callout>
+
+### Método 2: Escribir `~/.gemini/.env` y `settings.json` manualmente (archivos persistentes)
 
 Gemini CLI carga automáticamente las variables de entorno desde `~/.gemini/.env` (`%USERPROFILE%\.gemini\.env` en Windows) junto con las preferencias de autenticación y modelo desde `~/.gemini/settings.json`.
 
@@ -170,7 +192,7 @@ Establece `GOOGLE_GEMINI_BASE_URL` solo en el host raíz `https://api.lmuai.com`
 
 </Callout>
 
-### Método 2: Variables de entorno del shell (para CI/CD o sesiones temporales)
+### Método 3: Variables de entorno del shell (para CI/CD o sesiones temporales)
 
 Para configurar únicamente la sesión actual del shell o un pipeline automatizado:
 
@@ -202,19 +224,6 @@ $env:GEMINI_MODEL = "gemini-3.1-pro-preview"
 Las variables de entorno del shell tienen prioridad sobre `~/.gemini/.env`. Si editar `.env` no surte efecto, comprueba si tu shell ya está exportando un valor anterior.
 
 </Callout>
-
-### Método 3: Administrar visualmente con CC Switch
-
-Si usas Claude Code, Codex y Gemini CLI en paralelo, [CC Switch](./cc-switch) puede administrar perfiles para todos ellos:
-
-1. Abre CC Switch y cambia a la pestaña **Gemini**
-2. Haz clic en **Add (`+`)** y completa:
-   - **Name**: cualquier nombre que prefieras (p. ej. `LMU AI Gemini`)
-   - **Base URL**: `https://api.lmuai.com`
-   - **API Key**: tu clave `sk-`
-   - **Model**: `gemini-3.1-pro-preview` o `gemini-3.8-flash`
-3. Guarda y activa — CC Switch escribe `~/.gemini/.env` y `~/.gemini/settings.json` por ti
-4. **Reinicia cualquier sesión abierta de Gemini CLI** para que los ajustes actualizados surtan efecto
 
 ---
 

@@ -99,9 +99,31 @@ npx @google/gemini-cli --version
 
 ## Passo 2: Configurar a API Gemini de terceiros
 
-Escolha qualquer um dos três métodos abaixo. O **Método 1 (arquivos de configuração persistentes)** é recomendado porque mantém o perfil global do seu shell limpo e é fácil de atualizar.
+Escolha qualquer um dos três métodos abaixo. O **Método 1 (importação em um clique «Import to CCS» pelo console LMU AI)** é o mais rápido e dispensa edição manual de arquivos; em servidores sem interface gráfica ou ambientes CI, use o Método 2 ou o Método 3.
 
-### Método 1: Gravar `~/.gemini/.env` e `settings.json` (recomendado)
+### Método 1: Importação em um clique «Import to CCS» pelo console LMU AI (mais simples, recomendado)
+
+Se você usa o aplicativo desktop [CC Switch](./cc-switch), pode importar sua chave diretamente do console e ativá-la com um clique:
+
+1. Instale e abra o [CC Switch](./cc-switch) ao menos uma vez (mantenha-o em execução para registrar o protocolo URL)
+2. Acesse o console LMU AI em **API Keys**, localize uma chave com acesso ao Gemini (como um grupo `Gemini-官方API` ou chave universal) e clique em **Import to CCS** (`导入到 CCS`) na coluna de ações:
+
+![Clique em Import to CCS ao lado da sua chave Gemini no console LMU AI](/images/tools/gemini-cli/import-to-ccs.png)
+
+3. Quando o navegador solicitar permissão para abrir o CC Switch, clique em **Permitir / Abrir** — o CC Switch importará automaticamente sua chave API e o endpoint LMU AI (`https://api.lmuai.com`)
+4. No CC Switch, selecione o ícone **Gemini CLI** na barra lateral esquerda e ative **LMU AI · 灵眸** até aparecer o status ativo (`使用中`). O CC Switch grava `~/.gemini/.env` e `~/.gemini/settings.json` automaticamente:
+
+![Ative LMU AI na aba Gemini CLI do CC Switch](/images/tools/gemini-cli/ccs-enable-gemini.png)
+
+5. Se o Gemini CLI já estiver aberto no terminal, **reinicie a sessão** para aplicar a nova configuração
+
+<Callout type="info" title="Prefere adicionar manualmente no CC Switch?">
+
+Se o navegador bloquear o redirecionamento de protocolo ou você quiser gerenciar vários grupos manualmente, clique em **+ Add Provider** no canto superior direito da aba Gemini CLI no CC Switch e informe Base URL `https://api.lmuai.com`, sua chave `sk-` e o modelo. Para resolver bloqueios de protocolo, consulte o [guia do CC Switch](./cc-switch).
+
+</Callout>
+
+### Método 2: Gravar `~/.gemini/.env` e `settings.json` manualmente (arquivos persistentes)
 
 O Gemini CLI carrega automaticamente as variáveis de ambiente de `~/.gemini/.env` (`%USERPROFILE%\.gemini\.env` no Windows), juntamente com as preferências de autenticação e modelo de `~/.gemini/settings.json`.
 
@@ -170,7 +192,7 @@ Defina `GOOGLE_GEMINI_BASE_URL` apenas com o host raiz `https://api.lmuai.com`:
 
 </Callout>
 
-### Método 2: Variáveis de ambiente no shell (para CI/CD ou sessões temporárias)
+### Método 3: Variáveis de ambiente no shell (para CI/CD ou sessões temporárias)
 
 Para configurar apenas a sessão atual do shell ou um pipeline automatizado:
 
@@ -202,19 +224,6 @@ $env:GEMINI_MODEL = "gemini-3.1-pro-preview"
 Variáveis de ambiente do shell têm precedência sobre `~/.gemini/.env`. Se editar o `.env` não surtir efeito, verifique se o seu shell já exporta algum valor antigo.
 
 </Callout>
-
-### Método 3: Gerenciar visualmente com o CC Switch
-
-Se você usa Claude Code, Codex e Gemini CLI lado a lado, o [CC Switch](./cc-switch) pode gerenciar perfis para todos eles:
-
-1. Abra o CC Switch e mude para a aba **Gemini**
-2. Clique em **Add (`+`)** e preencha:
-   - **Name**: qualquer nome de sua preferência (ex.: `LMU AI Gemini`)
-   - **Base URL**: `https://api.lmuai.com`
-   - **API Key**: sua chave `sk-`
-   - **Model**: `gemini-3.1-pro-preview` ou `gemini-3.8-flash`
-3. Salve e ative — o CC Switch grava `~/.gemini/.env` e `~/.gemini/settings.json` para você
-4. **Reinicie qualquer sessão aberta do Gemini CLI** para que as configurações atualizadas entrem em vigor
 
 ---
 
