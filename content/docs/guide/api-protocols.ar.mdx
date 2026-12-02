@@ -56,7 +56,7 @@ faq:
 |------|----------|----------|
 | **بروتوكول Anthropic** | `https://api.lmuai.com` | Claude Code (CLI / سطح المكتب / إضافة VS Code)، وحزمة `anthropic` الرسمية، و Cherry Studio، و Kilo Code مع Claude / النماذج الصينية، وأي عميل متوافق مع Anthropic |
 | **OpenAI Compatible** | `https://api.lmuai.com/v1` | Codex CLI، و Codex App، و Cursor / Cline / Roo Code / OpenCode، وحزمة `openai` الرسمية، وإضافات VS Code مع GPT، وأي عميل متوافق مع OpenAI |
-| **Gemini الأصلي v1beta** | `https://api.lmuai.com` | SDK / عملاء HTTP الأصليون لـ Gemini، وتحويل النص إلى صورة والصورة إلى صورة في Gemini، وقائمة النماذج و `generateContent` |
+| **Gemini الأصلي v1beta** | `https://api.lmuai.com` | Gemini CLI، وحزم Gemini الأصلية (`google-genai` / `@google/genai`) وعملاء HTTP، وتحويل النص إلى صورة والصورة إلى صورة في Gemini، وقائمة النماذج و `generateContent` |
 
 تستخدم البروتوكولات الثلاثة جميعها مفتاح LMU AI الذي يبدأ بـ `sk-`:
 
@@ -213,6 +213,12 @@ curl --request POST \
 
 </Callout>
 
+<Callout type="info" title="هل تستخدم Gemini CLI أو وكلاء البرمجة أو حزم SDK؟">
+
+راجع [دليل إعداد Gemini CLI](/ar/docs/tools/gemini-cli) و[واجهة Gemini API الخارجية في أدوات الوكلاء وحزم SDK](/ar/docs/tools/gemini-third-party-tools) للاطلاع على أمثلة Antigravity و OpenCode و Cline / Roo Code / Kilo Code و Cherry Studio وحزم Python / TypeScript / LangChain / LiteLLM.
+
+</Callout>
+
 ---
 
 ## البروتوكول والنماذج المتاحة أمران مختلفان [#protocol-vs-models]
@@ -272,5 +278,6 @@ curl --request POST \
 - [Claude Code CLI](/ar/docs/tools/claude-code) · [سطح المكتب](/ar/docs/tools/claude-code-desktop) · [إضافة VS Code](/ar/docs/tools/claude-code-vscode)
 - [Codex CLI · Windows](/ar/docs/tools/codex-cli-windows) · [Mac/Linux](/ar/docs/tools/codex-cli-mac) · [الخادم](/ar/docs/tools/codex-cli-server)
 - [تطبيق Codex App لسطح المكتب](/ar/docs/tools/codex-app) · [إضافة VS Code / Cursor / Trae](/ar/docs/tools/vscode-plugin)
+- [Gemini CLI](/ar/docs/tools/gemini-cli) · [واجهة Gemini API الخارجية في أدوات الوكلاء وحزم SDK](/ar/docs/tools/gemini-third-party-tools)
 - [OpenCode](/ar/docs/tools/opencode) · [Cherry Studio](/ar/docs/tools/cherry) · [IDEA Kilo Code](/ar/docs/tools/kilo-code-idea) · [Hermes Agent](/ar/docs/tools/hermes)
 - [واجهة Gemini Image API](/ar/docs/api/gemini-image) · [واجهة GPT Image API](/ar/docs/api/gpt-image) · [واجهة Grok Image API](/ar/docs/api/grok-image) · [واجهة Gemini Batch Image API](/ar/docs/api/gemini-image-batch) · [واجهة API لتوليد الفيديو](/ar/docs/api/video-generation) · [واجهة API للبحث على الويب في Gemini](/ar/docs/api/gemini-search) · [واجهة API للبحث على الويب في Claude](/ar/docs/api/claude-web-search) · [واجهة برمجة تطبيقات MiniMax لتحويل النص إلى كلام](/ar/docs/api/minimax-tts)

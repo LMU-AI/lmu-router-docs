@@ -1,0 +1,286 @@
+---
+title: Gemini CLI
+seoTitle: "استخدام Gemini CLI مع واجهة Gemini API خارجية: إعداد GOOGLE_GEMINI_BASE_URL"
+description: "وصّل أداة Gemini CLI الرسمية من Google (@google/gemini-cli) بواجهة Gemini API الخارجية من LMU AI عبر GOOGLE_GEMINI_BASE_URL و GEMINI_API_KEY على macOS أو Linux أو Windows أو عبر CC Switch."
+ogDescription: "دليل خطوة بخطوة لتوصيل Gemini CLI بواجهة Gemini API الخارجية من LMU AI باستخدام ~/.gemini/.env أو settings.json أو متغيرات البيئة أو CC Switch، مع تبديل النماذج وحل أخطاء 404/401."
+keywords:
+  - Gemini CLI
+  - Gemini CLI custom base URL
+  - Gemini CLI واجهة API خارجية
+  - GOOGLE_GEMINI_BASE_URL
+  - GEMINI_API_KEY
+  - Gemini CLI proxy
+  - "@google/gemini-cli"
+  - Gemini CLI settings.json
+  - Gemini CLI CC Switch
+  - gemini-3.1-pro-preview
+  - gemini-3.8-flash
+alternateNames:
+  - توصيل Gemini CLI بـ LMU AI
+  - نقطة نهاية مخصصة لـ Gemini CLI
+  - إعداد مرحّل Google Gemini CLI
+faq:
+  - q: كيف أوصّل Gemini CLI بواجهة Gemini API خارجية؟
+    a: "بعد تثبيت @google/gemini-cli، ضع GOOGLE_GEMINI_BASE_URL=https://api.lmuai.com و GEMINI_API_KEY=<مفتاح sk- الخاص بك> في ~/.gemini/.env، واضبط security.auth.selectedType على gemini-api-key في ~/.gemini/settings.json. سيتصل Gemini CLI عندها بـ LMU AI عبر بروتوكول Gemini الأصلي."
+  - q: هل يجب أن يتضمن GOOGLE_GEMINI_BASE_URL اللاحقة /v1beta أو /v1؟
+    a: "لا. استخدم المضيف الجذر https://api.lmuai.com فقط. يستخدم Gemini CLI حزمة Google GenAI SDK التي تُلحق /v1beta/models/... تلقائيًا؛ إضافة /v1beta تؤدي إلى تكرار المسارات وأخطاء 404."
+  - q: لماذا لا يزال Gemini CLI يطالبني بتسجيل الدخول بحساب Google (OAuth)؟
+    a: "تأكد من أن ~/.gemini/settings.json يضبط security.auth.selectedType على gemini-api-key وأن GEMINI_API_KEY محمّل. إذا كنت قد سجلت الدخول عبر OAuth سابقًا، فنفّذ /auth داخل الـ CLI وبدّل إلى Use Gemini API Key."
+  - q: لماذا لا تزال الطلبات تفشل في المصادقة أو تتجه إلى نقطة نهاية Google الافتراضية؟
+    a: "تحقق من وجود متغيرات متعارضة في الصدفة مثل GOOGLE_API_KEY أو GOOGLE_GENAI_USE_VERTEXAI. يمكن لتلك المتغيرات أن تتجاوز GEMINI_API_KEY / GOOGLE_GEMINI_BASE_URL أو تفرض وضع Vertex AI؛ ألغِ ضبطها وأعد تشغيل الطرفية."
+  - q: كيف أختار النماذج أو أبدّل بينها في Gemini CLI؟
+    a: "الأولوية من الأعلى إلى الأدنى هي راية الـ CLI ‏(gemini -m gemini-3.8-flash)، ثم متغير البيئة GEMINI_MODEL، ثم model.name في ~/.gemini/settings.json. يمكنك أيضًا تنفيذ /model داخل جلسة تفاعلية."
+---
+
+**Gemini CLI** (`@google/gemini-cli`) هو وكيل برمجة مفتوح المصدر من Google يعمل في الطرفية مع تحرير الملفات، وتنفيذ أوامر الصدفة، والبحث، وأدوات MCP، والبرمجة النصية غير التفاعلية.
+
+من خلال ضبط `GOOGLE_GEMINI_BASE_URL` و`GEMINI_API_KEY`، يمكنك توجيه Gemini CLI مباشرة إلى نقطة النهاية الأصلية `v1beta` لـ Gemini في LMU AI دون تسجيل الدخول إلى حساب Google.
+
+<CN>
+
+<Callout type="info" title="ملاحظة للموقع الصيني: تأكد من أن مجموعة مفتاحك تتضمن Gemini">
+
+تعرض لوحة التحكم الخاصة بالموقع الصيني مجموعات النماذج الصينية افتراضيًا. إذا كانت مجموعة مفتاح API الخاص بك لا تتضمن نماذج Gemini، فأنشئ مفتاحًا ضمن مجموعة تدعم Gemini على الموقع الدولي (حسابك ومفاتيحك ورصيدك مشتركة بين الموقعين).
+
+</Callout>
+
+</CN>
+
+---
+
+## المتطلبات الأساسية
+
+قبل أن تبدأ، تأكد من توفر ما يلي لديك:
+
+1. **Node.js 20 أو أحدث** (تحقق عبر `node -v`)
+2. مفتاح API من LMU AI يبدأ بـ `sk-` وتدعم مجموعته نماذج Gemini (راجع [البدء السريع](../guide/getting-started))
+3. التحقق من معرّفات نماذج Gemini المستهدفة في صفحة **Available Models** بلوحة التحكم، مثل `gemini-3.1-pro-preview` أو `gemini-3.8-flash` (القائمة الكاملة في [النماذج](../guide/models))
+
+---
+
+## الخطوة 1: تثبيت Gemini CLI
+
+اختر طريقة التثبيت المناسبة لنظامك:
+
+<Tabs items={['NPM (متعدد المنصات، موصى به)', 'Homebrew (macOS / Linux)', 'التشغيل دون تثبيت']}>
+<Tab value="NPM (متعدد المنصات، موصى به)">
+
+```bash
+npm install -g @google/gemini-cli
+```
+
+تحقق من التثبيت:
+
+```bash
+gemini --version
+```
+
+</Tab>
+<Tab value="Homebrew (macOS / Linux)">
+
+```bash
+brew install gemini-cli
+gemini --version
+```
+
+</Tab>
+<Tab value="التشغيل دون تثبيت">
+
+لتجربته دون تثبيت شامل:
+
+```bash
+npx @google/gemini-cli --version
+```
+
+</Tab>
+</Tabs>
+
+---
+
+## الخطوة 2: إعداد واجهة Gemini API الخارجية
+
+اختر أيًّا من الطرق الثلاث أدناه. يُوصى بـ **الطريقة 1 (ملفات التهيئة الدائمة)** لأنها تحفظ نظافة ملف الصدفة العام ويسهل تحديثها.
+
+### الطريقة 1: كتابة `~/.gemini/.env` و`settings.json` (موصى بها)
+
+يحمّل Gemini CLI تلقائيًا متغيرات البيئة من `~/.gemini/.env` (`%USERPROFILE%\.gemini\.env` على Windows) إلى جانب تفضيلات المصادقة والنموذج من `~/.gemini/settings.json`.
+
+<Tabs items={['macOS / Linux', 'Windows (PowerShell)']}>
+<Tab value="macOS / Linux">
+
+```bash
+mkdir -p ~/.gemini
+
+cat > ~/.gemini/.env << 'EOF'
+GOOGLE_GEMINI_BASE_URL=https://api.lmuai.com
+GEMINI_API_KEY=sk-replace-with-your-lmuai-key
+GEMINI_MODEL=gemini-3.1-pro-preview
+EOF
+
+cat > ~/.gemini/settings.json << 'EOF'
+{
+  "security": {
+    "auth": {
+      "selectedType": "gemini-api-key"
+    }
+  },
+  "model": {
+    "name": "gemini-3.1-pro-preview"
+  }
+}
+EOF
+```
+
+</Tab>
+<Tab value="Windows (PowerShell)">
+
+```powershell
+New-Item -ItemType Directory -Force -Path "$env:USERPROFILE\.gemini" | Out-Null
+
+@"
+GOOGLE_GEMINI_BASE_URL=https://api.lmuai.com
+GEMINI_API_KEY=sk-replace-with-your-lmuai-key
+GEMINI_MODEL=gemini-3.1-pro-preview
+"@ | Set-Content -Path "$env:USERPROFILE\.gemini\.env" -Encoding utf8
+
+@"
+{
+  "security": {
+    "auth": {
+      "selectedType": "gemini-api-key"
+    }
+  },
+  "model": {
+    "name": "gemini-3.1-pro-preview"
+  }
+}
+"@ | Set-Content -Path "$env:USERPROFILE\.gemini\settings.json" -Encoding utf8
+```
+
+</Tab>
+</Tabs>
+
+<Callout type="warn" title="لا تُضف /v1beta أو /v1 إلى Base URL">
+
+اضبط `GOOGLE_GEMINI_BASE_URL` على المضيف المجرد `https://api.lmuai.com`:
+
+- ✅ `https://api.lmuai.com` (تُلحق الأداة `/v1beta/models/...` تلقائيًا)
+- ❌ `https://api.lmuai.com/v1beta` (يؤدي إلى `/v1beta/v1beta/...` وخطأ HTTP 404)
+- ❌ `https://api.lmuai.com/v1` (مسار متوافق مع OpenAI؛ يتحدث Gemini CLI بروتوكول Gemini الأصلي)
+
+</Callout>
+
+### الطريقة 2: متغيرات بيئة الصدفة (لـ CI/CD أو الجلسات المؤقتة)
+
+لتهيئة جلسة الصدفة الحالية فقط أو خط أنابيب مؤتمت:
+
+<Tabs items={['macOS / Linux (zsh / bash)', 'Windows (PowerShell)']}>
+<Tab value="macOS / Linux (zsh / bash)">
+
+```bash
+export GOOGLE_GEMINI_BASE_URL="https://api.lmuai.com"
+export GEMINI_API_KEY="sk-replace-with-your-lmuai-key"
+export GEMINI_MODEL="gemini-3.1-pro-preview"
+```
+
+لجعلها دائمة، أضف هذه الأسطر الثلاثة إلى `~/.zshrc` أو `~/.bashrc` ونفّذ `source ~/.zshrc`.
+
+</Tab>
+<Tab value="Windows (PowerShell)">
+
+```powershell
+$env:GOOGLE_GEMINI_BASE_URL = "https://api.lmuai.com"
+$env:GEMINI_API_KEY = "sk-replace-with-your-lmuai-key"
+$env:GEMINI_MODEL = "gemini-3.1-pro-preview"
+```
+
+</Tab>
+</Tabs>
+
+<Callout type="info" title="ملاحظة حول الأولوية">
+
+تأخذ متغيرات بيئة الصدفة أولوية على `~/.gemini/.env`. إذا لم يؤثر تعديل `.env`، فتحقق مما إذا كانت صدفتك تصدّر قيمة قديمة بالفعل.
+
+</Callout>
+
+### الطريقة 3: الإدارة المرئية عبر CC Switch
+
+إذا كنت تستخدم Claude Code وCodex وGemini CLI جنبًا إلى جنب، فيمكن لـ [CC Switch](./cc-switch) إدارة ملفات التعريف لجميعها:
+
+1. افتح CC Switch وانتقل إلى تبويب **Gemini**
+2. انقر على **Add (`+`)** واملأ الحقول:
+   - **Name**: أي اسم تفضّله (مثل `LMU AI Gemini`)
+   - **Base URL**: `https://api.lmuai.com`
+   - **API Key**: مفتاح `sk-` الخاص بك
+   - **Model**: `gemini-3.1-pro-preview` أو `gemini-3.8-flash`
+3. احفظ وفعّل — يكتب CC Switch ملفَي `~/.gemini/.env` و`~/.gemini/settings.json` نيابةً عنك
+4. **أعد تشغيل أي جلسة Gemini CLI مفتوحة** حتى تسري الإعدادات المحدّثة
+
+---
+
+## الخطوة 3: التحقق وتبديل النماذج
+
+### فحص الاتصال غير التفاعلي
+
+نفّذ أمرًا واحدًا من الطرفية لتأكيد عمل كل شيء:
+
+```bash
+gemini -p "Reply in one short sentence confirming you are working."
+```
+
+بمجرد حصولك على رد، نفّذ `gemini` داخل مجلد مشروعك لبدء جلسة برمجة تفاعلية.
+
+### اختيار النماذج وتبديلها
+
+نماذج Gemini النصية ومتعددة الوسائط المتاحة على LMU AI:
+
+| معرّف النموذج | الفئة | الأفضل لـ |
+|---|---|---|
+| `gemini-3.1-pro-preview` | الرائد | قواعد الشيفرة المعقدة، إعادة الهيكلة متعددة الملفات، تحليل السياق الطويل |
+| `gemini-3.8-flash` | سريع | البرمجة اليومية، الأسئلة والأجوبة السريعة، حلقات الوكلاء عالية التكرار |
+| `gemini-3.7-flash` / `gemini-3.6-flash` | سريع | التطوير العام والمحادثة |
+| `gemini-3.5-flash-lite` | خفيف | المهام الخفيفة المجمّعة والأتمتة البرمجية |
+
+أولوية اختيار النموذج (من الأعلى إلى الأدنى):
+
+1. **راية CLI**: `gemini -m gemini-3.8-flash`
+2. **متغير البيئة**: `GEMINI_MODEL=gemini-3.8-flash`
+3. **الافتراضي في ملف التهيئة**: `model.name` في `~/.gemini/settings.json`
+4. **أمر تفاعلي**: نفّذ `/model` داخل جلسة CLI نشطة
+
+---
+
+## استكشاف الأخطاء وإصلاحها
+
+### 1. لا يزال يطالبك بتسجيل الدخول بحساب Google (OAuth)
+
+- تحقق من أن `~/.gemini/settings.json` يحتوي على `"security": { "auth": { "selectedType": "gemini-api-key" } }`
+- تحقق من وجود `GEMINI_API_KEY` في `~/.gemini/.env` أو في بيئة الصدفة الحالية
+- إذا كنت قد سجّلت الدخول سابقًا عبر OAuth، فنفّذ `/auth` داخل Gemini CLI واختر **Use Gemini API Key**
+
+### 2. `404 Not Found`
+
+- تأكد من أن `GOOGLE_GEMINI_BASE_URL` **لا** ينتهي بـ `/v1beta` أو `/v1` — يجب أن يكون `https://api.lmuai.com`
+- تأكد من كتابة معرّف النموذج في `GEMINI_MODEL` أو `-m` بدقة وأنه مفعّل لمجموعة مفتاح API الخاص بك
+
+### 3. `401 Unauthorized` أو أن حركة المرور لا تزال تتجه إلى مضيف Google الرسمي
+
+تحقق من المتغيرات المتعارضة في صدفتك:
+
+```bash
+env | grep -E 'GOOGLE_|GEMINI_'
+```
+
+إذا كان `GOOGLE_API_KEY` أو `GOOGLE_GENAI_USE_VERTEXAI=true` مضبوطًا، فنفّذ `unset GOOGLE_API_KEY GOOGLE_GENAI_USE_VERTEXAI`، واحذفهما من `~/.zshrc` / `~/.bashrc`، وافتح طرفية جديدة.
+
+### 4. النموذج غير متاح / `No available accounts`
+
+لا تتضمن مجموعة مفتاحك نموذج Gemini المطلوب. راجع **Available Models** في لوحة التحكم أو بدّل إلى مفتاح مجموعة / مفتاح شامل يتضمن Gemini. راجع [رموز الأخطاء](../guide/errors) لمزيد من التفاصيل.
+
+---
+
+## الخطوات التالية
+
+- هل تريد استخدام واجهة Gemini API الخارجية في **Antigravity أو OpenCode أو Cline / Roo Code / Kilo Code أو Cherry Studio** أو **حزم Python / TypeScript SDK**؟ اقرأ دليل [واجهة Gemini API الخارجية في أدوات الوكلاء وحزم SDK](./gemini-third-party-tools)
+- هل تحتاج إلى بحث حي على الويب مع اقتباسات مهيكلة؟ راجع [واجهة API للبحث على الويب في Gemini](/ar/docs/api/gemini-search)
+- هل تحتاج إلى تحويل النص إلى صورة أو تحرير الصور عبر Gemini؟ راجع [واجهة Gemini Image API](/ar/docs/api/gemini-image)

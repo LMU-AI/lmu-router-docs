@@ -1,0 +1,286 @@
+---
+title: Gemini CLI
+seoTitle: "Gemini CLI 接入第三方 Gemini API：GOOGLE_GEMINI_BASE_URL 配置教程"
+description: 在 Google 官方 Gemini CLI（@google/gemini-cli）中配置灵眸第三方 Gemini API：通过 GOOGLE_GEMINI_BASE_URL 与 GEMINI_API_KEY 接入，支持 macOS、Linux、Windows 与 CC Switch。
+ogDescription: Gemini CLI 接入灵眸第三方 Gemini API 完整教程：通过 ~/.gemini/.env 与 settings.json 配置 GOOGLE_GEMINI_BASE_URL、GEMINI_API_KEY 和默认模型，附环境变量覆盖、OAuth 跳过与常见 404/401 排错。
+keywords:
+  - Gemini CLI
+  - Gemini CLI 配置
+  - Gemini CLI 第三方 API
+  - GOOGLE_GEMINI_BASE_URL
+  - GEMINI_API_KEY
+  - Gemini CLI 中转
+  - "@google/gemini-cli"
+  - Gemini CLI settings.json
+  - Gemini CLI CC Switch
+  - gemini-3.1-pro-preview
+  - gemini-3.8-flash
+alternateNames:
+  - Gemini CLI 接入灵眸
+  - Gemini CLI 自定义 Base URL
+  - Google Gemini CLI 中转配置
+faq:
+  - q: Gemini CLI 怎么接入第三方 Gemini API？
+    a: "安装 @google/gemini-cli 后，在 ~/.gemini/.env 中写入 GOOGLE_GEMINI_BASE_URL=https://api.lmuai.com 与 GEMINI_API_KEY=你的sk-密钥，并在 ~/.gemini/settings.json 中将 security.auth.selectedType 设为 gemini-api-key，即可直接走灵眸 Gemini 原生协议。"
+  - q: GOOGLE_GEMINI_BASE_URL 要不要加 /v1beta 或 /v1 后缀？
+    a: "不要加。填根地址 https://api.lmuai.com 即可。Gemini CLI 底层使用 Google GenAI SDK，会自动拼接 /v1beta/models/... 路径；手动加 /v1beta 会导致路径重复报 404。"
+  - q: 启动 Gemini CLI 仍然弹出 Google 账号 OAuth 登录怎么办？
+    a: "先确认 ~/.gemini/settings.json 里已设置 security.auth.selectedType 为 gemini-api-key，且 GEMINI_API_KEY 已生效。如果之前用 Google 账号登录过，在 CLI 内执行 /auth 重新选择 Use Gemini API Key 即可。"
+  - q: 配了环境变量还是报认证失败或连到官方地址？
+    a: "检查终端里是否残留冲突的环境变量 GOOGLE_API_KEY 或 GOOGLE_GENAI_USE_VERTEXAI。这两个变量会覆盖或改变 Gemini CLI 的鉴权路径，取消导出后重启终端再试。"
+  - q: Gemini CLI 怎么指定和切换模型？
+    a: "优先级从高到低依次是命令行参数 gemini -m gemini-3.8-flash、环境变量 GEMINI_MODEL、以及 ~/.gemini/settings.json 中的 model.name。进入交互界面后也可以直接输入 /model 切换。"
+---
+
+**Gemini CLI**（`@google/gemini-cli`）是 Google 官方开源的终端 AI 编程 Agent，支持代码读写、终端命令执行、文件搜索、MCP 工具与非交互脚本调用。
+
+通过环境变量 `GOOGLE_GEMINI_BASE_URL` 与 `GEMINI_API_KEY`，可以直接将 Gemini CLI 指向灵眸的 Gemini 原生 `v1beta` 端点，无需登录 Google 账号。
+
+<CN>
+
+<Callout type="info" title="国内站提示：确认密钥所属分组支持 Gemini">
+
+国内站控制台默认仅展示国产大模型分组。如果你的 API Key 所在分组未包含 Gemini 模型，请在国际站创建包含 Gemini 分组的 API Key（两站账号、密钥与余额通用）。
+
+</Callout>
+
+</CN>
+
+---
+
+## 前置准备
+
+开始前请确认已具备以下条件：
+
+1. **Node.js 20 及以上版本**（运行 `node -v` 核对）
+2. 一把支持 Gemini 模型的灵眸 `sk-` API Key（参考 [快速开始](../guide/getting-started)）
+3. 在灵眸后台「可用模型」页确认当前分组包含目标 Gemini 模型，例如 `gemini-3.1-pro-preview`、`gemini-3.8-flash`（完整清单见 [模型广场](../guide/models)）
+
+---
+
+## 第一步：安装 Gemini CLI
+
+按你的系统选择任一安装方式：
+
+<Tabs items={['NPM（跨平台推荐）', 'Homebrew（macOS / Linux）', '免安装临时运行']}>
+<Tab value="NPM（跨平台推荐）">
+
+```bash
+npm install -g @google/gemini-cli
+```
+
+安装完成后检查版本：
+
+```bash
+gemini --version
+```
+
+</Tab>
+<Tab value="Homebrew（macOS / Linux）">
+
+```bash
+brew install gemini-cli
+gemini --version
+```
+
+</Tab>
+<Tab value="免安装临时运行">
+
+如果只想快速验证，不全局安装：
+
+```bash
+npx @google/gemini-cli --version
+```
+
+</Tab>
+</Tabs>
+
+---
+
+## 第二步：配置第三方 Gemini API
+
+下面提供三种配置方式，任选其一即可。**推荐方式一（配置文件持久化）**，不污染全局 Shell 环境，也方便随时切换。
+
+### 方式一：写入 `~/.gemini/.env` 与 `settings.json`（推荐）
+
+Gemini CLI 启动时会自动读取用户目录 `~/.gemini/.env`（Windows 为 `%USERPROFILE%\.gemini\.env`）中的环境变量，以及 `~/.gemini/settings.json` 中的认证与模型设置。
+
+<Tabs items={['macOS / Linux', 'Windows (PowerShell)']}>
+<Tab value="macOS / Linux">
+
+```bash
+mkdir -p ~/.gemini
+
+cat > ~/.gemini/.env << 'EOF'
+GOOGLE_GEMINI_BASE_URL=https://api.lmuai.com
+GEMINI_API_KEY=sk-替换为你的灵眸密钥
+GEMINI_MODEL=gemini-3.1-pro-preview
+EOF
+
+cat > ~/.gemini/settings.json << 'EOF'
+{
+  "security": {
+    "auth": {
+      "selectedType": "gemini-api-key"
+    }
+  },
+  "model": {
+    "name": "gemini-3.1-pro-preview"
+  }
+}
+EOF
+```
+
+</Tab>
+<Tab value="Windows (PowerShell)">
+
+```powershell
+New-Item -ItemType Directory -Force -Path "$env:USERPROFILE\.gemini" | Out-Null
+
+@"
+GOOGLE_GEMINI_BASE_URL=https://api.lmuai.com
+GEMINI_API_KEY=sk-替换为你的灵眸密钥
+GEMINI_MODEL=gemini-3.1-pro-preview
+"@ | Set-Content -Path "$env:USERPROFILE\.gemini\.env" -Encoding utf8
+
+@"
+{
+  "security": {
+    "auth": {
+      "selectedType": "gemini-api-key"
+    }
+  },
+  "model": {
+    "name": "gemini-3.1-pro-preview"
+  }
+}
+"@ | Set-Content -Path "$env:USERPROFILE\.gemini\settings.json" -Encoding utf8
+```
+
+</Tab>
+</Tabs>
+
+<Callout type="warn" title="Base URL 不要加 /v1beta 或 /v1">
+
+`GOOGLE_GEMINI_BASE_URL` 必须填根地址 `https://api.lmuai.com`：
+
+- ✅ `https://api.lmuai.com`（CLI 自动拼接 `/v1beta/models/...`）
+- ❌ `https://api.lmuai.com/v1beta`（会拼成 `/v1beta/v1beta/...` 导致 404）
+- ❌ `https://api.lmuai.com/v1`（这是 OpenAI 协议地址，Gemini CLI 走的是 Gemini 原生协议）
+
+</Callout>
+
+### 方式二：使用 Shell 环境变量（适合 CI/CD 或临时会话）
+
+如果希望在当前终端或自动化脚本中临时指定配置：
+
+<Tabs items={['macOS / Linux (zsh / bash)', 'Windows (PowerShell)']}>
+<Tab value="macOS / Linux (zsh / bash)">
+
+```bash
+export GOOGLE_GEMINI_BASE_URL="https://api.lmuai.com"
+export GEMINI_API_KEY="sk-替换为你的灵眸密钥"
+export GEMINI_MODEL="gemini-3.1-pro-preview"
+```
+
+如需永久生效，可将以上三行追加到 `~/.zshrc` 或 `~/.bashrc`，再执行 `source ~/.zshrc`。
+
+</Tab>
+<Tab value="Windows (PowerShell)">
+
+```powershell
+$env:GOOGLE_GEMINI_BASE_URL = "https://api.lmuai.com"
+$env:GEMINI_API_KEY = "sk-替换为你的灵眸密钥"
+$env:GEMINI_MODEL = "gemini-3.1-pro-preview"
+```
+
+</Tab>
+</Tabs>
+
+<Callout type="info" title="优先级说明">
+
+系统环境变量会覆盖 `~/.gemini/.env` 中的同名变量。如果同时配了两边，修改 `.env` 后不生效，优先排查 Shell 里是否还 `export` 了旧值。
+
+</Callout>
+
+### 方式三：使用 CC Switch 图形化管理
+
+如果你同时在用 Claude Code、Codex 与 Gemini CLI，可以用 [CC Switch](./cc-switch) 统一管理多套配置：
+
+1. 打开 CC Switch，切换到 **Gemini** 标签页
+2. 点击新增（`+`），填写：
+   - **名称**：随意（如 `灵眸 Gemini`）
+   - **Base URL**：`https://api.lmuai.com`
+   - **API Key**：你的 `sk-` 密钥
+   - **Model**：`gemini-3.1-pro-preview` 或 `gemini-3.8-flash`
+3. 保存并点击启用——CC Switch 会自动更新 `~/.gemini/.env` 与 `~/.gemini/settings.json`
+4. **重启已打开的 Gemini CLI 会话**使配置生效
+
+---
+
+## 第三步：验证配置与切换模型
+
+### 非交互快速测试
+
+在终端执行一条单轮提问，验证连通性：
+
+```bash
+gemini -p "请用一句话回复：你当前可以正常工作。"
+```
+
+收到正常回复即表示接入成功。随后在项目目录直接运行 `gemini` 即可进入交互式编程会话。
+
+### 指定与切换模型
+
+灵眸当前可用的 Gemini 文本 / 多模态模型包括：
+
+| 模型 ID | 定位 | 适用场景 |
+|---|---|---|
+| `gemini-3.1-pro-preview` | 旗舰 | 复杂代码理解、跨文件重构、超长上下文分析 |
+| `gemini-3.8-flash` | 高速 | 日常编码、快速问答、高频代理循环 |
+| `gemini-3.7-flash` / `gemini-3.6-flash` | 高速 | 常规开发与对话 |
+| `gemini-3.5-flash-lite` | 轻量 | 批量轻量任务、脚本自动化 |
+
+切换方式（优先级从高到低）：
+
+1. **启动参数覆盖**：`gemini -m gemini-3.8-flash`
+2. **环境变量覆盖**：`GEMINI_MODEL=gemini-3.8-flash`
+3. **配置文件默认项**：`~/.gemini/settings.json` 的 `model.name`
+4. **交互会话内切换**：在 CLI 对话框输入 `/model` 选择或切换模型
+
+---
+
+## 常见问题与排错
+
+### 1. 启动后依然要求用 Google 账号登录（OAuth）
+
+- 检查 `~/.gemini/settings.json` 是否包含 `"security": { "auth": { "selectedType": "gemini-api-key" } }`
+- 检查 `GEMINI_API_KEY` 是否正确写入 `~/.gemini/.env` 或当前终端环境
+- 如果此前已走过 OAuth 登录，进入 CLI 后运行 `/auth`，手动切换为 **Use Gemini API Key**
+
+### 2. 报错 `404 Not Found`
+
+- 核对 `GOOGLE_GEMINI_BASE_URL` 是否多写了 `/v1beta` 或 `/v1`，必须只写 `https://api.lmuai.com`
+- 核对 `GEMINI_MODEL` 或 `-m` 参数中的模型 ID 是否拼写正确且位于当前密钥分组的可用模型清单内
+
+### 3. 报错 `401 Unauthorized` 或请求打到 Google 官方端点
+
+检查当前 Shell 是否残留了冲突环境变量：
+
+```bash
+env | grep -E 'GOOGLE_|GEMINI_'
+```
+
+如果存在 `GOOGLE_API_KEY` 或 `GOOGLE_GENAI_USE_VERTEXAI=true`，请先取消导出（`unset GOOGLE_API_KEY GOOGLE_GENAI_USE_VERTEXAI`），并从 `~/.zshrc` / `~/.bashrc` 中移除后重新打开终端。
+
+### 4. 模型不可用 / `No available accounts`
+
+当前 API Key 所属分组没有挂载对应 Gemini 模型。前往灵眸后台「可用模型」核对分组范围，或切换为包含 Gemini 的分组密钥 / 通用密钥。更多状态码说明见 [错误码速查](../guide/errors)。
+
+---
+
+## 下一步
+
+- 想把第三方 Gemini API 用在 **Antigravity、OpenCode、Cline / Roo Code / Kilo Code、Cherry Studio** 或 **Python / TypeScript SDK** 中？查看 [第三方 Gemini API 接入 Agent 与 SDK 指南](./gemini-third-party-tools)
+- 想在接口中开启 Google Search 实时联网与引用来源？查看 [Gemini 联网搜索 API](/docs/api/gemini-search)
+- 想调用 Gemini 文生图 / 图生图？查看 [Gemini 生图 API](/docs/api/gemini-image)

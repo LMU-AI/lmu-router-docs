@@ -56,7 +56,7 @@ LMU AI поддерживает три входящих протокола: **An
 |------|----------|----------|
 | **Протокол Anthropic** | `https://api.lmuai.com` | Claude Code (CLI / десктоп / расширение VS Code), официальный SDK `anthropic`, Cherry Studio, Kilo Code с Claude / китайскими моделями, любой Anthropic-совместимый клиент |
 | **OpenAI Compatible** | `https://api.lmuai.com/v1` | Codex CLI, Codex App, Cursor / Cline / Roo Code / OpenCode, официальный SDK `openai`, расширения VS Code с GPT, любой OpenAI-совместимый клиент |
-| **Нативный Gemini v1beta** | `https://api.lmuai.com` | Нативный SDK / HTTP-клиенты Gemini, текст-в-изображение и изображение-в-изображение Gemini, список моделей и `generateContent` |
+| **Нативный Gemini v1beta** | `https://api.lmuai.com` | Gemini CLI, нативные SDK (`google-genai` / `@google/genai`) и HTTP-клиенты Gemini, текст-в-изображение и изображение-в-изображение Gemini, список моделей и `generateContent` |
 
 Все три протокола используют ключ LMU AI, начинающийся с `sk-`:
 
@@ -213,6 +213,12 @@ curl --request POST \
 
 </Callout>
 
+<Callout type="info" title="Используете Gemini CLI, ИИ-агентов или SDK?">
+
+См. [руководство по настройке Gemini CLI](/ru/docs/tools/gemini-cli) и [Сторонний Gemini API в агентных инструментах и SDK](/ru/docs/tools/gemini-third-party-tools) с примерами для Antigravity, OpenCode, Cline / Roo Code / Kilo Code, Cherry Studio, а также SDK на Python / TypeScript / LangChain / LiteLLM.
+
+</Callout>
+
 ---
 
 ## Протокол и доступные модели — это две разные вещи [#protocol-vs-models]
@@ -272,5 +278,6 @@ curl --request POST \
 - [Claude Code CLI](/ru/docs/tools/claude-code) · [Десктоп](/ru/docs/tools/claude-code-desktop) · [Расширение VS Code](/ru/docs/tools/claude-code-vscode)
 - [Codex CLI · Windows](/ru/docs/tools/codex-cli-windows) · [Mac/Linux](/ru/docs/tools/codex-cli-mac) · [Сервер](/ru/docs/tools/codex-cli-server)
 - [Десктоп Codex App](/ru/docs/tools/codex-app) · [Расширение VS Code / Cursor / Trae](/ru/docs/tools/vscode-plugin)
+- [Gemini CLI](/ru/docs/tools/gemini-cli) · [Сторонний Gemini API в агентных инструментах и SDK](/ru/docs/tools/gemini-third-party-tools)
 - [OpenCode](/ru/docs/tools/opencode) · [Cherry Studio](/ru/docs/tools/cherry) · [IDEA Kilo Code](/ru/docs/tools/kilo-code-idea) · [Hermes Agent](/ru/docs/tools/hermes)
 - [Gemini Image API](/ru/docs/api/gemini-image) · [GPT Image API](/ru/docs/api/gpt-image) · [Grok Image API](/ru/docs/api/grok-image) · [Gemini Batch Image API](/ru/docs/api/gemini-image-batch) · [API генерации видео](/ru/docs/api/video-generation) · [API веб-поиска Gemini](/ru/docs/api/gemini-search) · [API веб-поиска Claude](/ru/docs/api/claude-web-search) · [API синтеза речи MiniMax](/ru/docs/api/minimax-tts)
