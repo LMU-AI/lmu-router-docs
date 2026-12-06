@@ -1,0 +1,100 @@
+---
+title: DeepSeek Harness
+seoTitle: "Configurer DeepSeek Harness avec une API tierce : guide"
+description: "Connectez DeepSeek Harness (dsh), l'outil open source de DeepSeek, à LMU AI via une API de modèle personnalisée — définissez l'URL de base sur https://api.lmuai.com/v1 et le protocole sur OpenAI Chat Completions pour utiliser DeepSeek V4 Pro et d'autres modèles."
+ogDescription: "Connectez DeepSeek Harness à LMU AI — Paramètres → Modèles → Ajouter un fournisseur de modèles → Modèle personnalisé API, puis saisissez l'URL de base, votre clé sk- et un ID de modèle. Trois étapes."
+keywords:
+  - DeepSeek Harness
+  - dsh
+  - Configurer DeepSeek Harness
+  - API tierce pour DeepSeek Harness
+  - API de modèle personnalisé DeepSeek Harness
+  - "@deepseek-ai/dsh"
+  - deepseek-v4-pro
+  - Relais API pour agent IA
+alternateNames:
+  - Connecter DeepSeek Harness à LMU AI
+  - Connecter dsh à LMU AI
+faq:
+  - q: "Comment connecter DeepSeek Harness à LMU AI ?"
+    a: "Ouvrez Paramètres → Modèles → « Ajouter un fournisseur de modèles » et passez à « Modèle personnalisé API ». Définissez « Identifiant du fournisseur » sur lmuai, « URL de base » sur https://api.lmuai.com/v1 et « Protocole API » sur Achèvements du chat OpenAI (OpenAI Chat Completions), collez comme « Clé API » la clé sk- de la console LMU AI, ajoutez deepseek-v4-pro sous Modèles, puis cliquez sur « Créer un fournisseur ». Choisissez ensuite le modèle dans le sélecteur de modèles en bas à droite de la zone de saisie."
+  - q: "Puis-je saisir ma clé LMU AI sous « Ajouter une clé API » dans la fenêtre « Commencez » qui s'affiche au premier lancement ?"
+    a: "Non. « Ajouter une clé API » et « Connectez-vous » dans cette fenêtre servent au compte et à l'API officiels de DeepSeek. Pour utiliser LMU AI, fermez la fenêtre et ajoutez un fournisseur « Modèle personnalisé API » dans Paramètres."
+  - q: "Que faire si DeepSeek Harness indique que la clé API n'est pas valide ?"
+    a: "La clé est incorrecte ou a expiré. Vérifiez l'état de la clé dans la console LMU AI, puis allez dans Paramètres → Modèles, cliquez sur « Modifier » à côté de LMU AI, saisissez de nouveau la clé et cliquez sur « Appliquer »."
+---
+
+**DeepSeek Harness** (nom de commande `dsh`) est le harnais d'agent (agent harness) open source de DeepSeek. Il lit et écrit les fichiers du projet et exécute des commandes depuis une interface dans le navigateur. Il permet d'ajouter une API de modèle personnalisée (« Modèle personnalisé API ») et se connecte donc directement à LMU AI.
+
+<Callout type="info" title="Préversion pour développeurs">
+
+DeepSeek Harness est en préversion pour développeurs (version 0.2) ; son interface et ses paramètres peuvent donc changer d'une version à l'autre. Ce guide a été testé avec `@deepseek-ai/dsh` 0.2.2-rc.5 installé depuis npm.
+
+</Callout>
+
+## Prérequis
+
+1. Un compte LMU AI créé et crédité ([Démarrage rapide](/fr/docs/guide/getting-started)) et une clé API commençant par `sk-`, dans un groupe qui inclut le modèle que vous souhaitez utiliser (par exemple `deepseek-v4-pro`)
+2. Node.js 24 ou version ultérieure (vérifiez avec `node -v`)
+
+## Étape 1 : Démarrer DeepSeek Harness
+
+```bash
+npx @deepseek-ai/dsh web
+```
+
+Votre navigateur ouvre `http://127.0.0.1:3080`. Au premier lancement, deux fenêtres s'affichent l'une après l'autre :
+
+1. **Avis d'aperçu** : cliquez sur « Continuer »
+2. **Commencez** : fermez-la avec le **×** en haut à droite. « Ajouter une clé API » et « Connectez-vous » servent ici à un compte officiel DeepSeek, pas à LMU AI
+
+## Étape 2 : Ajouter LMU AI
+
+1. Cliquez sur Plus en bas à gauche → Paramètres, puis choisissez Modèles à gauche
+2. Cliquez sur « Ajouter un fournisseur de modèles » et passez à **Modèle personnalisé API**
+3. Remplissez les champs comme suit :
+
+| Champ | Valeur |
+|---|---|
+| Identifiant du fournisseur | `lmuai` (non modifiable après la création) |
+| Nom d'affichage | `LMU AI` (facultatif) |
+| URL de base | `https://api.lmuai.com/v1` |
+| Protocole API | `Achèvements du chat OpenAI` (OpenAI Chat Completions) |
+| Clé API | Votre clé `sk-` |
+
+4. Sous Modèles, cliquez sur « Ajouter un modèle » et saisissez `deepseek-v4-pro` comme ID de modèle
+5. Cliquez sur **Créer un fournisseur**
+
+<CN>
+
+![Formulaire « Modèle personnalisé API » de DeepSeek Harness avec l'URL de base, le protocole, la clé et l'ID de modèle LMU AI renseignés](/images/tools/deepseek-harness/custom-provider-en.png)
+
+</CN>
+
+<Intl>
+
+![Formulaire « Modèle personnalisé API » de DeepSeek Harness avec l'URL de base, le protocole, la clé et l'ID de modèle LMU AI renseignés](/images/tools/deepseek-harness/custom-provider-en-intl.png)
+
+</Intl>
+
+## Étape 3 : Sélectionner le modèle et le tester
+
+Fermez la fenêtre Paramètres, cliquez sur « Sélectionnez le modèle » en bas à droite de la zone de saisie, puis choisissez `deepseek-v4-pro` sous **LMU AI** :
+
+![Choix de deepseek-v4-pro sous LMU AI dans le sélecteur de modèles](/images/tools/deepseek-harness/model-picker-en.png)
+
+Envoyez un message de test, par exemple « Bonjour, veuillez répondre en une seule phrase ». Si vous recevez une réponse, la configuration fonctionne.
+
+## Ajouter d'autres modèles
+
+Dans Paramètres → Modèles, cliquez sur « Modifier » à côté de LMU AI, ajoutez un autre ID de modèle (par exemple `deepseek-v4-flash`, `glm-5.3` ou `kimi-k3`) et cliquez sur « Appliquer ». Le nouveau modèle apparaît dans le sélecteur de modèles. Les modèles réellement utilisables dépendent du groupe de votre clé ; consultez la [Galerie de modèles](/fr/docs/guide/models) pour la liste complète.
+
+## Problèmes courants
+
+### « Ce tour a échoué · La clé API n'est pas valide »
+
+La clé est incorrecte ou a expiré. Vérifiez l'état de la clé dans la console LMU AI, puis allez dans Paramètres → Modèles, cliquez sur « Modifier » à côté de LMU AI, saisissez de nouveau la clé et cliquez sur « Appliquer ».
+
+### Erreurs avec une clé de groupe Claude Max
+
+Le groupe Claude Max prend uniquement en charge le protocole Anthropic. Ajoutez un second fournisseur « Modèle personnalisé API » : donnez-lui un autre identifiant de fournisseur (par exemple `lmuai-claude`), définissez « Protocole API » sur `Messages anthropiques` (Anthropic Messages) et « URL de base » sur `https://api.lmuai.com` (**sans** `/v1`). Chaque fournisseur n'utilise qu'un seul protocole et nécessite donc sa propre entrée.

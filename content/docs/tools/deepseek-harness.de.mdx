@@ -1,0 +1,100 @@
+---
+title: DeepSeek Harness
+seoTitle: "DeepSeek Harness mit Drittanbieter-API einrichten: Anleitung"
+description: "Verbinden Sie DeepSeek Harness (dsh), das Open-Source-Tool von DeepSeek, über eine benutzerdefinierte Modell-API mit LMU AI — setzen Sie die Basis-URL auf https://api.lmuai.com/v1 und das Protokoll auf OpenAI Chat Completions, um DeepSeek V4 Pro und weitere Modelle zu nutzen."
+ogDescription: "Verbinden Sie DeepSeek Harness mit LMU AI — Einstellungen → Modelle → Modellanbieter hinzufügen → Kundenspezifisches Modell API, dann Basis-URL, Ihren sk--Schlüssel und eine Modell-ID eingeben. Drei Schritte."
+keywords:
+  - DeepSeek Harness
+  - dsh
+  - DeepSeek Harness konfigurieren
+  - DeepSeek Harness Drittanbieter-API
+  - DeepSeek Harness benutzerdefinierte Modell-API
+  - "@deepseek-ai/dsh"
+  - deepseek-v4-pro
+  - AI-Agent-API-Relay
+alternateNames:
+  - DeepSeek Harness mit LMU AI verbinden
+  - dsh mit LMU AI verbinden
+faq:
+  - q: Wie verbinde ich DeepSeek Harness mit LMU AI?
+    a: "Öffnen Sie Einstellungen → Modelle → „Modellanbieter hinzufügen“ und wechseln Sie zu „Kundenspezifisches Modell API“. Setzen Sie „Anbieter-ID“ auf lmuai, „Basis-URL“ auf https://api.lmuai.com/v1 und „API-Protokoll“ auf OpenAI-Chat-Abschlüsse (OpenAI Chat Completions), fügen Sie den sk--Schlüssel aus der LMU AI-Konsole als „API-Schlüssel“ ein, fügen Sie unter Modelle deepseek-v4-pro hinzu und klicken Sie auf „Anbieter erstellen“. Wählen Sie anschließend das Modell in der Modellauswahl unten rechts im Eingabefeld aus."
+  - q: Kann ich meinen LMU AI-Schlüssel im Fenster „Fangen Sie an“, das beim ersten Start erscheint, unter „Fügen Sie den API-Schlüssel hinzu“ eingeben?
+    a: "Nein. „Fügen Sie den API-Schlüssel hinzu“ und „Melden Sie sich an“ in diesem Fenster sind für das offizielle Konto und die API von DeepSeek gedacht. Um LMU AI zu nutzen, schließen Sie das Fenster und fügen Sie in den Einstellungen einen Anbieter über „Kundenspezifisches Modell API“ hinzu."
+  - q: Was soll ich tun, wenn DeepSeek Harness meldet, dass der API-Schlüssel ungültig ist?
+    a: "Der Schlüssel ist falsch oder abgelaufen. Überprüfen Sie den Status des Schlüssels in der LMU AI-Konsole, öffnen Sie dann Einstellungen → Modelle, klicken Sie neben LMU AI auf „Bearbeiten“, geben Sie den Schlüssel erneut ein und klicken Sie auf „Anwenden“."
+---
+
+**DeepSeek Harness** (Befehlsname `dsh`) ist das Open-Source-Agent-Harness von DeepSeek. Es liest und schreibt Projektdateien und führt Befehle über eine Browser-Oberfläche aus. Es unterstützt eigene Modell-APIs („Kundenspezifisches Modell API“) und lässt sich daher direkt mit LMU AI verbinden.
+
+<Callout type="info" title="Entwicklervorschau">
+
+DeepSeek Harness befindet sich in der Entwicklervorschau (Version 0.2), daher können sich Oberfläche und Einstellungen von Release zu Release ändern. Diese Anleitung wurde mit `@deepseek-ai/dsh` 0.2.2-rc.5 von npm getestet.
+
+</Callout>
+
+## Voraussetzungen
+
+1. Ein registriertes und aufgeladenes LMU AI-Konto ([Schnellstart](/de/docs/guide/getting-started)) und ein API-Schlüssel, der mit `sk-` beginnt und zu einer Gruppe gehört, die das gewünschte Modell enthält (zum Beispiel `deepseek-v4-pro`)
+2. Node.js 24 oder neuer (prüfen Sie dies mit `node -v`)
+
+## Schritt 1: DeepSeek Harness starten
+
+```bash
+npx @deepseek-ai/dsh web
+```
+
+Ihr Browser öffnet `http://127.0.0.1:3080`. Beim ersten Start erscheinen nacheinander zwei Fenster:
+
+1. **Vorschauhinweis**: Klicken Sie auf „Weiter“
+2. **Fangen Sie an**: Schließen Sie es mit dem **×** oben rechts. „Fügen Sie den API-Schlüssel hinzu“ und „Melden Sie sich an“ sind hier für ein offizielles DeepSeek-Konto gedacht, nicht für LMU AI
+
+## Schritt 2: LMU AI hinzufügen
+
+1. Klicken Sie unten links auf Mehr → Einstellungen und wählen Sie dann links Modelle
+2. Klicken Sie auf „Modellanbieter hinzufügen“ und wechseln Sie zu **Kundenspezifisches Modell API**
+3. Füllen Sie die Felder wie folgt aus:
+
+| Feld | Wert |
+|---|---|
+| Anbieter-ID | `lmuai` (kann nach dem Erstellen nicht mehr geändert werden) |
+| Anzeigename | `LMU AI` (optional) |
+| Basis-URL | `https://api.lmuai.com/v1` |
+| API-Protokoll | `OpenAI-Chat-Abschlüsse` (OpenAI Chat Completions) |
+| API-Schlüssel | Ihr `sk-`-Schlüssel |
+
+4. Klicken Sie unter Modelle auf „Modell hinzufügen“ und geben Sie `deepseek-v4-pro` als Modell-ID ein
+5. Klicken Sie auf **Anbieter erstellen**
+
+<CN>
+
+![Formular „Kundenspezifisches Modell API“ in DeepSeek Harness mit eingetragener LMU AI-Basis-URL, Protokoll, Schlüssel und Modell-ID](/images/tools/deepseek-harness/custom-provider-en.png)
+
+</CN>
+
+<Intl>
+
+![Formular „Kundenspezifisches Modell API“ in DeepSeek Harness mit eingetragener LMU AI-Basis-URL, Protokoll, Schlüssel und Modell-ID](/images/tools/deepseek-harness/custom-provider-en-intl.png)
+
+</Intl>
+
+## Schritt 3: Modell auswählen und testen
+
+Schließen Sie das Fenster Einstellungen, klicken Sie unten rechts im Eingabefeld auf „Modell auswählen“ und wählen Sie unter **LMU AI** `deepseek-v4-pro`:
+
+![Auswahl von deepseek-v4-pro unter LMU AI in der Modellauswahl](/images/tools/deepseek-harness/model-picker-en.png)
+
+Senden Sie eine Testnachricht, zum Beispiel „Hallo, bitte antworte in einem Satz“. Wenn Sie eine Antwort erhalten, funktioniert die Einrichtung.
+
+## Weitere Modelle hinzufügen
+
+Klicken Sie unter Einstellungen → Modelle neben LMU AI auf „Bearbeiten“, fügen Sie eine weitere Modell-ID hinzu (zum Beispiel `deepseek-v4-flash`, `glm-5.3` oder `kimi-k3`) und klicken Sie auf „Anwenden“. Das neue Modell erscheint in der Modellauswahl. Welche Modelle Sie tatsächlich nutzen können, hängt von der Gruppe Ihres Schlüssels ab; die vollständige Liste finden Sie in der [Modell-Galerie](/de/docs/guide/models).
+
+## Häufige Probleme
+
+### „Diese Runde ist fehlgeschlagen · Der API-Schlüssel ist ungültig“
+
+Der Schlüssel ist falsch oder abgelaufen. Überprüfen Sie den Status des Schlüssels in der LMU AI-Konsole, öffnen Sie dann Einstellungen → Modelle, klicken Sie neben LMU AI auf „Bearbeiten“, geben Sie den Schlüssel erneut ein und klicken Sie auf „Anwenden“.
+
+### Fehler mit einem Claude-Max-Gruppenschlüssel
+
+Die Claude-Max-Gruppe unterstützt nur das Anthropic-Protokoll. Fügen Sie einen zweiten Anbieter über „Kundenspezifisches Modell API“ hinzu: Geben Sie ihm eine andere Anbieter-ID (zum Beispiel `lmuai-claude`), setzen Sie „API-Protokoll“ auf `Anthropische Botschaften` (Anthropic Messages) und „Basis-URL“ auf `https://api.lmuai.com` (**ohne** `/v1`). Jeder Anbieter verwendet nur ein Protokoll und braucht daher einen eigenen Eintrag.
