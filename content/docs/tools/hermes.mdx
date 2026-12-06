@@ -1,90 +1,166 @@
 ---
 title: Hermes Agent
-seoTitle: "Hermes Agent 接入第三方 API：配置步骤"
-description: Hermes Agent 接入灵眸 AI：编辑 ~/.hermes/config.yaml 填入带 /v1 的 base_url 与 sk- 密钥，即可切换任意可用模型。
-ogDescription: Hermes Agent 接入灵眸 AI：自定义 base_url 与模型，让 Hermes Agent 通过灵眸调用 Claude / GPT / Gemini。
+seoTitle: "Hermes Agent 接入第三方 API：hermes setup 与 config.yaml 配置教程"
+description: 参照 DeepSeek 官方的 Hermes 接入流程，用 hermes setup 向导或 ~/.hermes/config.yaml 把 Hermes Agent 接入灵眸 AI：Base URL 填 https://api.lmuai.com/v1，即可调用 DeepSeek V4 Pro 等模型。
+ogDescription: Hermes Agent 接入灵眸 AI：在 hermes setup 向导中选择 Custom endpoint，填入 https://api.lmuai.com/v1 与 sk- 密钥，即可使用 DeepSeek、GLM、Kimi、Claude、GPT 等模型。
 keywords:
   - Hermes Agent
   - Hermes Agent 配置
-  - Hermes 接入 Claude
-  - Hermes Agent 国内
+  - Hermes Agent 第三方 API
+  - Hermes Agent DeepSeek
+  - hermes setup
+  - Hermes Custom endpoint
   - Hermes base url
+  - deepseek-v4-pro
   - AI Agent 中转
 alternateNames:
   - Hermes Agent 接入灵眸
+  - DeepSeek Hermes 接入灵眸
 faq:
   - q: Hermes Agent 怎么接入灵眸 AI？
-    a: "编辑 ~/.hermes/config.yaml，在 providers 下新增一个 provider：base_url 填 https://api.lmuai.com/v1，api_key 填灵眸后台生成的 sk- 开头密钥，model 填想用的模型 ID（如 glm-5.2），并在顶层 model 段把 provider 指向它。保存后执行 hermes chat 验证即可。"
+    a: "运行 hermes setup，选择 Use my own API key or a subscription，在提供商列表中选 Custom endpoint，API base URL 填 https://api.lmuai.com/v1，API key 填灵眸后台生成的 sk- 开头密钥，API 模式选 Chat Completions，模型名填 deepseek-v4-pro 等灵眸模型 ID。完成后执行 hermes chat -q '你好' -Q 验证。已经配置过 Hermes 的话，直接运行 hermes model 即可进入同一个提供商列表。"
+  - q: 按 DeepSeek 官方教程配置时，提供商要选内置的 DeepSeek 吗？
+    a: "不要。DeepSeek 官方教程选内置的 DeepSeek 提供商，填的是 DeepSeek 平台的密钥。接入灵眸要选 Custom endpoint：Base URL 改成 https://api.lmuai.com/v1，密钥改用灵眸的 sk- 密钥。模型 ID 仍可以填 deepseek-v4-pro，同一个端点下还能切换灵眸的 GLM、Kimi、Claude 等其他模型。"
   - q: Hermes Agent 报 401 Unauthorized 怎么办？
-    a: "API 密钥填写错误或已过期，到灵眸后台确认密钥状态后重新填入 config.yaml 的 api_key 字段。"
+    a: "API 密钥填写错误或已过期。到灵眸后台确认密钥状态后，重新运行 hermes model 填入密钥；手动配置的话，执行 hermes config set LMUAI_API_KEY 新密钥 更新 ~/.hermes/.env。"
   - q: Hermes Agent 报 404 Not Found 怎么办？
     a: "base_url 填错了。Hermes 使用 OpenAI 协议，地址必须带 /v1 后缀 —— 正确写法是 https://api.lmuai.com/v1，写成 https://api.lmuai.com 会报 404。"
 ---
+
+**Hermes Agent** 是 Nous Research 开源的 AI Agent，能在终端里读写文件、执行命令，也能接入消息平台长期运行。它支持任何 OpenAI 兼容接口，因此可以直接接入灵眸。
+
+本教程参照 [DeepSeek 官方的 Hermes 接入文档](https://api-docs.deepseek.com/zh-cn/quick_start/agent_integrations/hermes/)：安装 Hermes，运行 `hermes setup`，在向导里填密钥、Base URL 和模型。流程相同，只需把 DeepSeek 官方接口换成灵眸。
+
+## 和 DeepSeek 官方教程的区别
+
+| 向导步骤 | DeepSeek 官方教程 | 接入灵眸 |
+|---|---|---|
+| 模型提供商 | DeepSeek | **Custom endpoint** |
+| Base URL | `https://api.deepseek.com` | `https://api.lmuai.com/v1` |
+| API Key | DeepSeek 平台密钥 | 灵眸后台的 `sk-` 密钥 |
+| 模型 | `deepseek-v4-pro` | `deepseek-v4-pro`，或灵眸支持的其他模型 ID |
+
+<Callout type="warn" title="提供商不要选内置的 DeepSeek">
+
+Hermes 内置的 DeepSeek 提供商对应 DeepSeek 官方平台的密钥（`DEEPSEEK_API_KEY`）。灵眸的密钥请走 **Custom endpoint**：模型 ID 原样发送，同一个端点下还能切换到灵眸的 GLM、Kimi、Claude 等其他模型。
+
+</Callout>
 
 ## 前置准备
 
 开始之前，请确保你已经：
 
 1. 注册并充值了灵眸 AI 账号（[快速开始](../guide/getting-started)）
-2. 拥有一个 `sk-` 开头的 API 密钥
-3. 已安装 Hermes Agent（[GitHub](https://github.com/nousresearch/hermes-agent)）
+2. 拥有一个 `sk-` 开头的 API 密钥，且所在分组包含你要用的模型（例如 `deepseek-v4-pro`）
+3. 电脑上已安装 Git（Hermes 安装脚本的唯一前置依赖）
 
-## 配置灵眸模型
+## 第一步：安装 Hermes Agent
 
-### 方式一：一行命令创建配置
-
-打开终端，执行以下命令：
+<Tabs items={['macOS / Linux / WSL2', 'Windows (PowerShell)']}>
+<Tab value="macOS / Linux / WSL2">
 
 ```bash
-mkdir -p ~/.hermes
-cat > ~/.hermes/config.yaml << 'EOF'
-providers:
-  lumai:
-    name: lumai
-    base_url: https://api.lmuai.com/v1
-    api_key: 你的API密钥
-    model: glm-5.2
-
-model:
-  provider: lumai
-  model: glm-5.2
-EOF
+curl -fsSL https://hermes-agent.nousresearch.com/install.sh | bash
 ```
 
-<Callout type="warn" title="注意">
+安装完成后重新加载 shell：
 
-将 `你的API密钥` 替换为你在灵眸后台创建的 `sk-` 开头的实际密钥。
+```bash
+source ~/.zshrc   # bash 用户改为 source ~/.bashrc
+```
+
+</Tab>
+<Tab value="Windows (PowerShell)">
+
+```powershell
+iex (irm https://hermes-agent.nousresearch.com/install.ps1)
+```
+
+安装完成后关闭并重新打开 PowerShell。
+
+</Tab>
+</Tabs>
+
+执行 `hermes --version` 能输出版本号即安装成功。Hermes 也提供桌面安装包，其他安装方式见 [Hermes 安装文档](https://hermes-agent.nousresearch.com/docs/getting-started/installation)。
+
+## 第二步：配置灵眸
+
+### 方式一：hermes setup 向导（推荐）
+
+运行配置向导：
+
+```bash
+hermes setup
+```
+
+按以下顺序作答：
+
+1. 「How do you want to power Hermes?」选 **Use my own API key or a subscription**
+2. 在提供商列表中选 **Custom endpoint (enter URL manually)**
+3. `API base URL` 填 `https://api.lmuai.com/v1`
+4. `API key` 粘贴你的 `sk-` 密钥（输入时不显示字符）
+5. `Select API compatibility mode` 输入 `2`，选 **Chat Completions**
+6. 选择模型：向导列出可用模型时，输入编号或直接输入 `deepseek-v4-pro`；没有列出时，在 `Model name` 处输入 `deepseek-v4-pro`
+7. `Context length` 直接回车，由 Hermes 自动识别
+8. `Display name` 可填 `LMU AI`，方便以后在提供商列表里认出这个端点
+
+向导交互大致如下（不同版本的提示文字可能略有差异）：
+
+```text
+API base URL [e.g. https://api.example.com/v1]: https://api.lmuai.com/v1
+API key [optional]: ********
+Select API compatibility mode:
+  1. Auto-detect
+  2. Chat Completions
+  3. Responses / Codex
+  4. Anthropic Messages
+Choice [1-4, Enter to keep current/detected]: 2
+（此处选择或输入模型 deepseek-v4-pro）
+Context length in tokens [leave blank for auto-detect]:
+Display name [Api.lmuai.com]: LMU AI
+```
+
+模型配置完成后，其余选项按向导默认值继续即可。向导会把密钥写入 `~/.hermes/.env`，把 Base URL 和模型写入 `~/.hermes/config.yaml`。
+
+<Callout type="info" title="已经配置过 Hermes？">
+
+直接运行 `hermes model`，会跳过首次引导、进入同一个提供商列表，从上面第 2 步开始即可。
 
 </Callout>
 
 ### 方式二：手动编辑配置文件
 
-如果 `~/.hermes/config.yaml` 已存在，用编辑器打开它：
+1. 打开配置文件：
 
 ```bash
 hermes config edit
 ```
 
-在文件中添加或修改以下内容：
+2. 添加或修改以下内容：
 
 ```yaml
 providers:
-  lumai:
-    name: lumai
-    base_url: https://api.lmuai.com/v1
-    api_key: sk-你的实际密钥
-    model: glm-5.2
+  lmuai:
+    api: https://api.lmuai.com/v1
+    key_env: LMUAI_API_KEY
+    transport: chat_completions
 
 model:
-  provider: lumai
-  model: glm-5.2
+  default: deepseek-v4-pro
+  provider: custom:lmuai
 ```
 
-保存并退出。
+3. 保存后，把密钥写入 `~/.hermes/.env`：
 
-## 可用模型
+```bash
+hermes config set LMUAI_API_KEY sk-你的实际密钥
+```
 
-在 `model` 字段中，你可以替换为灵眸支持的任意模型名称。完整模型列表请前往 [模型广场](../guide/models) 查看。
+<Callout type="warn" title="注意">
+
+将 `sk-你的实际密钥` 替换为你在灵眸后台创建的 `sk-` 开头的实际密钥。密钥放在 `~/.hermes/.env`，`config.yaml` 里只通过 `key_env` 引用变量名，分享配置文件时不会带出密钥。
+
+</Callout>
 
 ## 验证配置
 
@@ -94,13 +170,20 @@ model:
 hermes chat -q '你好，请用一句话回复' -Q
 ```
 
-如果收到 AI 的回复，说明配置成功。
+如果收到 AI 的回复，说明配置成功。之后运行 `hermes`（经典命令行）或 `hermes --tui`（新版终端界面）即可开始使用。
+
+## 切换模型
+
+默认模型可以换成灵眸支持的任意模型 ID，例如 `deepseek-v4-flash`、`glm-5.3`、`kimi-k3`。实际可用模型以密钥所在分组为准，完整列表见 [模型广场](../guide/models)。
+
+- 向导配置的：重新运行 `hermes model`，选择之前保存的灵眸端点后换一个模型
+- 手动配置的：执行 `hermes config set model.default glm-5.3`，或直接修改 `config.yaml` 中的 `model.default`
 
 ## 常见问题
 
 ### 报错 401 Unauthorized
 
-API 密钥填写错误或已过期。请到灵眸后台确认密钥状态。
+API 密钥填写错误或已过期。请到灵眸后台确认密钥状态，然后重新运行 `hermes model` 填入密钥；手动配置的话，执行 `hermes config set LMUAI_API_KEY 新密钥` 更新 `~/.hermes/.env`。
 
 ### 报错 404 Not Found
 
@@ -110,4 +193,3 @@ API 密钥填写错误或已过期。请到灵眸后台确认密钥状态。
 https://api.lmuai.com/v1    ✅ 正确
 https://api.lmuai.com       ❌ 错误
 ```
-
