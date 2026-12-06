@@ -1,111 +1,194 @@
 ---
 title: Hermes Agent
-description: قم بربط Hermes Agent بـ LMU AI — عدّل ~/.hermes/config.yaml باستخدام base_url يتضمن /v1 ومفتاحك الذي يبدأ بـ sk- للتبديل إلى أي نموذج متاح.
-ogDescription: قم بربط Hermes Agent بـ LMU AI — خصّص base_url والنموذج حتى يتمكن Hermes Agent من استدعاء Claude / GPT / Gemini عبر LMU AI.
+description: "قم بربط Hermes Agent بـ LMU AI بالطريقة نفسها التي يتبعها دليل Hermes الرسمي من DeepSeek — استخدم معالج hermes setup أو ~/.hermes/config.yaml مع ضبط base URL على https://api.lmuai.com/v1 لاستدعاء DeepSeek V4 Pro ونماذج أخرى."
+ogDescription: "قم بربط Hermes Agent بـ LMU AI — اختر Custom endpoint في معالج hermes setup، وأدخل https://api.lmuai.com/v1 ومفتاحك الذي يبدأ بـ sk-، واستخدم DeepSeek وGLM وKimi وClaude وGPT وغيرها."
 keywords:
   - Hermes Agent
   - إعداد Hermes Agent
-  - ربط Hermes بـ Claude
-  - Hermes Agent في الصين
+  - Hermes Agent واجهة API خارجية
+  - Hermes Agent DeepSeek
+  - hermes setup
+  - Hermes Custom endpoint
   - Hermes base url
+  - deepseek-v4-pro
   - ترحيل واجهة برمجة تطبيقات AI Agent
 alternateNames:
   - ربط Hermes Agent بـ LMU AI
+  - DeepSeek Hermes عبر LMU AI
 faq:
   - q: كيف أربط Hermes Agent بـ LMU AI؟
-    a: "عدّل ~/.hermes/config.yaml وأضف مزودًا جديدًا ضمن providers: عيّن base_url إلى https://api.lmuai.com/v1، وعيّن api_key إلى المفتاح الذي يبدأ بـ sk- والذي أنشأته في وحدة تحكم LMU AI، وعيّن model إلى معرّف النموذج الذي تريده (مثل glm-5.2)؛ ثم وجّه provider إليه في قسم model على المستوى الأعلى. احفظ وشغّل hermes chat للتحقق."
+    a: "شغّل hermes setup، واختر Use my own API key or a subscription، ثم اختر Custom endpoint من قائمة المزودين. اضبط API base URL على https://api.lmuai.com/v1، والصق المفتاح الذي يبدأ بـ sk- والذي أنشأته في وحدة تحكم LMU AI بوصفه مفتاح API، واختر Chat Completions وضعًا لواجهة API، وأدخل معرّف نموذج من LMU AI مثل deepseek-v4-pro. ثم شغّل hermes chat -q 'Hello' -Q للتحقق. إذا كان Hermes مُعدًّا مسبقًا، فشغّل hermes model للانتقال مباشرة إلى قائمة المزودين نفسها."
+  - q: عند اتباع دليل DeepSeek الرسمي، هل يجب أن أختار مزود DeepSeek المدمج؟
+    a: "لا. يختار دليل DeepSeek الرسمي مزود DeepSeek المدمج مع مفتاح من منصة DeepSeek. لاستخدام LMU AI، اختر Custom endpoint بدلًا منه: غيّر base URL إلى https://api.lmuai.com/v1 واستخدم مفتاح sk- الخاص بك من LMU AI. لا يزال بإمكانك إدخال deepseek-v4-pro معرّفًا للنموذج، كما تتيح لك نقطة النهاية نفسها التبديل إلى نماذج LMU AI الأخرى مثل GLM وKimi وClaude."
   - q: ماذا أفعل إذا أعاد Hermes Agent الخطأ 401 Unauthorized؟
-    a: "مفتاح واجهة برمجة التطبيقات خاطئ أو منتهي الصلاحية. تأكد من حالة المفتاح في وحدة تحكم LMU AI، ثم أعد إدخاله في حقل api_key ضمن config.yaml."
+    a: "مفتاح واجهة برمجة التطبيقات خاطئ أو منتهي الصلاحية. تأكد من حالة المفتاح في وحدة تحكم LMU AI، ثم شغّل hermes model مرة أخرى لإعادة إدخاله؛ وفي حالة الإعداد اليدوي، شغّل hermes config set LMUAI_API_KEY your-new-key لتحديث ~/.hermes/.env."
   - q: ماذا أفعل إذا أعاد Hermes Agent الخطأ 404 Not Found؟
     a: "عنوان base_url خاطئ. يستخدم Hermes بروتوكول OpenAI، لذا يجب أن يتضمن العنوان اللاحقة /v1 — الصيغة الصحيحة هي https://api.lmuai.com/v1، أما https://api.lmuai.com فيعيد الخطأ 404."
 ---
+
+**Hermes Agent** وكيل ذكاء اصطناعي مفتوح المصدر من Nous Research. يقرأ الملفات ويكتبها وينفّذ الأوامر في الطرفية، ويمكنه أيضًا الاتصال بمنصات المراسلة والعمل بشكل متواصل. يعمل مع أي واجهة API متوافقة مع OpenAI، لذا يتصل بـ LMU AI مباشرة.
+
+يتّبع هذا الدليل [دليل DeepSeek الرسمي لربط Hermes](https://api-docs.deepseek.com/quick_start/agent_integrations/hermes/): ثبّت Hermes، وشغّل `hermes setup`، ثم أدخل المفتاح وbase URL والنموذج في المعالج. الخطوات نفسها، وكل ما تفعله هو استبدال واجهة DeepSeek API بـ LMU AI.
+
+## الاختلافات عن دليل DeepSeek الرسمي
+
+| خطوة المعالج | دليل DeepSeek الرسمي | الربط بـ LMU AI |
+|---|---|---|
+| مزود النموذج | DeepSeek | **Custom endpoint** |
+| Base URL | `https://api.deepseek.com` | `https://api.lmuai.com/v1` |
+| مفتاح API | مفتاح منصة DeepSeek | مفتاح `sk-` من وحدة تحكم LMU AI |
+| النموذج | `deepseek-v4-pro` | `deepseek-v4-pro` أو أي معرّف نموذج آخر يدعمه LMU AI |
+
+<Callout type="warn" title="لا تختر مزود DeepSeek المدمج">
+
+يأخذ مزود DeepSeek المدمج في Hermes مفتاحًا من منصة DeepSeek نفسها (`DEEPSEEK_API_KEY`). استخدم **Custom endpoint** لمفتاح LMU AI: تُرسَل معرّفات النماذج كما تكتبها تمامًا، كما تتيح لك نقطة النهاية نفسها التبديل إلى نماذج LMU AI الأخرى مثل GLM وKimi وClaude.
+
+</Callout>
 
 ## المتطلبات المسبقة
 
 قبل أن تبدأ، تأكد من توفر ما يلي:
 
 1. سجّلت حساب LMU AI وشحنته ([البدء السريع](/ar/docs/guide/getting-started))
-2. مفتاح واجهة برمجة تطبيقات يبدأ بـ `sk-`
-3. ثبّت Hermes Agent ([GitHub](https://github.com/nousresearch/hermes-agent))
+2. مفتاح واجهة برمجة تطبيقات يبدأ بـ `sk-`، ضمن مجموعة تتضمن النموذج الذي تريد استخدامه (مثل `deepseek-v4-pro`)
+3. ثبّت Git (المتطلب الوحيد لمثبّت Hermes)
 
-## إعداد نماذج LMU AI
+## الخطوة 1 — تثبيت Hermes Agent
 
-### الطريقة 1 — إنشاء الإعداد بأمر واحد
-
-افتح الطرفية وشغّل الأمر التالي:
+<Tabs items={['macOS / Linux / WSL2', 'Windows (PowerShell)']}>
+<Tab value="macOS / Linux / WSL2">
 
 ```bash
-mkdir -p ~/.hermes
-cat > ~/.hermes/config.yaml << 'EOF'
-providers:
-  lumai:
-    name: lumai
-    base_url: https://api.lmuai.com/v1
-    api_key: YOUR_API_KEY
-    model: glm-5.2
-
-model:
-  provider: lumai
-  model: glm-5.2
-EOF
+curl -fsSL https://hermes-agent.nousresearch.com/install.sh | bash
 ```
 
-<Callout type="warn" title="ملاحظة">
+بعد انتهاء التثبيت، أعد تحميل الصدفة:
 
-استبدل `YOUR_API_KEY` بالمفتاح الفعلي الذي يبدأ بـ `sk-` والذي أنشأته في وحدة تحكم LMU AI.
+```bash
+source ~/.zshrc   # لمستخدمي bash: source ~/.bashrc
+```
+
+</Tab>
+<Tab value="Windows (PowerShell)">
+
+```powershell
+iex (irm https://hermes-agent.nousresearch.com/install.ps1)
+```
+
+بعد انتهاء التثبيت، أغلق PowerShell وافتحه من جديد.
+
+</Tab>
+</Tabs>
+
+إذا طبع `hermes --version` رقم إصدار، فقد نجح التثبيت. يوفّر Hermes أيضًا مثبّتًا لسطح المكتب؛ وللاطلاع على خيارات التثبيت الأخرى، راجع [دليل تثبيت Hermes](https://hermes-agent.nousresearch.com/docs/getting-started/installation).
+
+## الخطوة 2 — إعداد LMU AI
+
+### الطريقة 1 — معالج hermes setup (موصى به)
+
+شغّل معالج الإعداد:
+
+```bash
+hermes setup
+```
+
+أجب عن الأسئلة بهذا الترتيب:
+
+1. عند السؤال «How do you want to power Hermes?»، اختر **Use my own API key or a subscription**
+2. في قائمة المزودين، اختر **Custom endpoint (enter URL manually)**
+3. في `API base URL`، أدخل `https://api.lmuai.com/v1`
+4. في `API key`، الصق مفتاحك الذي يبدأ بـ `sk-` (لا تظهر الأحرف أثناء الكتابة)
+5. عند `Select API compatibility mode`، أدخل `2` لاختيار **Chat Completions**
+6. اختر النموذج: إذا عرض المعالج قائمة بالنماذج المتاحة، فأدخل رقمًا أو اكتب `deepseek-v4-pro`؛ وإن لم يعرضها، فاكتب `deepseek-v4-pro` عند `Model name`
+7. عند `Context length`، اضغط Enter ليكتشفه Hermes تلقائيًا
+8. في `Display name`، يمكنك إدخال `LMU AI` لتتعرّف على نقطة النهاية هذه في قائمة المزودين لاحقًا
+
+تبدو الجلسة تقريبًا على النحو التالي (قد تختلف صياغة الأسئلة قليلًا بين الإصدارات):
+
+```text
+API base URL [e.g. https://api.example.com/v1]: https://api.lmuai.com/v1
+API key [optional]: ********
+Select API compatibility mode:
+  1. Auto-detect
+  2. Chat Completions
+  3. Responses / Codex
+  4. Anthropic Messages
+Choice [1-4, Enter to keep current/detected]: 2
+(اختر النموذج هنا أو اكتبه: deepseek-v4-pro)
+Context length in tokens [leave blank for auto-detect]:
+Display name [Api.lmuai.com]: LMU AI
+```
+
+بعد ضبط النموذج، اقبل القيم الافتراضية للمعالج في بقية الخيارات. يكتب المعالج مفتاحك في `~/.hermes/.env`، ويكتب base URL والنموذج في `~/.hermes/config.yaml`.
+
+<Callout type="info" title="هل أعددت Hermes مسبقًا؟">
+
+شغّل `hermes model` بدلًا من ذلك. يتخطى هذا الأمر أسئلة التشغيل الأول ويفتح قائمة المزودين نفسها، لذا ابدأ من الخطوة 2 أعلاه.
 
 </Callout>
 
 ### الطريقة 2 — تحرير ملف الإعداد يدويًا
 
-إذا كان `~/.hermes/config.yaml` موجودًا بالفعل، فافتحه في محرر:
+1. افتح ملف الإعداد:
 
 ```bash
 hermes config edit
 ```
 
-أضف أو عدّل ما يلي في الملف:
+2. أضف ما يلي أو حدّثه:
 
 ```yaml
 providers:
-  lumai:
-    name: lumai
-    base_url: https://api.lmuai.com/v1
-    api_key: sk-your-actual-key
-    model: glm-5.2
+  lmuai:
+    api: https://api.lmuai.com/v1
+    key_env: LMUAI_API_KEY
+    transport: chat_completions
 
 model:
-  provider: lumai
-  model: glm-5.2
+  default: deepseek-v4-pro
+  provider: custom:lmuai
 ```
 
-احفظ واخرج.
+3. احفظ الملف، ثم اكتب مفتاحك في `~/.hermes/.env`:
 
-## النماذج المتاحة
+```bash
+hermes config set LMUAI_API_KEY sk-your-actual-key
+```
 
-في حقل `model`، يمكنك استبدال أي اسم نموذج يدعمه LMU AI. للاطلاع على قائمة النماذج الكاملة، راجع [معرض النماذج](/ar/docs/guide/models).
+<Callout type="warn" title="ملاحظة">
+
+استبدل `sk-your-actual-key` بالمفتاح الفعلي الذي يبدأ بـ `sk-` والذي أنشأته في وحدة تحكم LMU AI. يُخزَّن المفتاح في `~/.hermes/.env`، ولا يشير `config.yaml` إلا إلى اسم المتغير عبر `key_env`، لذا فإن مشاركة ملف الإعداد لا تكشف المفتاح.
+
+</Callout>
 
 ## التحقق من الإعداد
 
-شغّل الأمر التالي لاختبار ما إذا كان الإعداد يعمل:
+شغّل الأمر التالي لاختبار الإعداد:
 
 ```bash
-hermes chat -q 'Hello, please reply in one sentence' -Q
+hermes chat -q 'مرحبًا، من فضلك أجب بجملة واحدة' -Q
 ```
 
-إذا حصلت على رد من الذكاء الاصطناعي، فإن الإعداد يعمل.
+إذا حصلت على رد من الذكاء الاصطناعي، فإن الإعداد يعمل. بعد ذلك، شغّل `hermes` (واجهة CLI الكلاسيكية) أو `hermes --tui` (واجهة طرفية حديثة) لبدء العمل.
+
+## تبديل النماذج
+
+يمكنك ضبط النموذج الافتراضي على أي معرّف نموذج يدعمه LMU AI، مثل `deepseek-v4-flash` أو `glm-5.3` أو `kimi-k3`. تعتمد النماذج المتاحة لك فعليًا على مجموعة مفتاحك؛ راجع [معرض النماذج](/ar/docs/guide/models) للاطلاع على القائمة الكاملة.
+
+- إذا أعددته عبر المعالج: شغّل `hermes model` مرة أخرى، واختر نقطة نهاية LMU AI التي حفظتها، ثم اختر نموذجًا آخر
+- إذا أعددته يدويًا: شغّل `hermes config set model.default glm-5.3`، أو عدّل `model.default` في `config.yaml`
 
 ## المشكلات الشائعة
 
 ### الخطأ 401 Unauthorized
 
-مفتاح واجهة برمجة التطبيقات خاطئ أو منتهي الصلاحية. تحقق من حالة المفتاح في وحدة تحكم LMU AI.
+مفتاح واجهة برمجة التطبيقات خاطئ أو منتهي الصلاحية. تأكد من حالة المفتاح في وحدة تحكم LMU AI، ثم شغّل `hermes model` مرة أخرى لإعادة إدخاله؛ وفي حالة الإعداد اليدوي، شغّل `hermes config set LMUAI_API_KEY your-new-key` لتحديث `~/.hermes/.env`.
 
 ### الخطأ 404 Not Found
 
 عنوان `base_url` خاطئ. يستخدم Hermes بروتوكول OpenAI، لذا يجب أن يتضمن العنوان اللاحقة `/v1`:
 
 ```
-https://api.lmuai.com/v1    ✅ Correct
-https://api.lmuai.com       ❌ Wrong
+https://api.lmuai.com/v1    ✅ صحيح
+https://api.lmuai.com       ❌ خاطئ
 ```
