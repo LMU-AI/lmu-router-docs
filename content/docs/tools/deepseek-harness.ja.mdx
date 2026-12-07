@@ -1,0 +1,100 @@
+---
+title: DeepSeek Harness
+seoTitle: "DeepSeek Harness サードパーティ API 設定：カスタムモデルAPI 接続ガイド"
+description: DeepSeek のオープンソース DeepSeek Harness（dsh）をカスタムモデルAPI で LMU AI に接続します。ベースURL を https://api.lmuai.com/v1、プロトコルを OpenAI Chat Completions に設定すれば、DeepSeek V4 Pro などのモデルを利用できます。
+ogDescription: DeepSeek Harness を LMU AI に接続します。「設定」→「モデル」→「モデルプロバイダーを追加」→「カスタムモデルAPI」を開き、ベースURL、sk- キー、モデル ID を入力するだけの 3 ステップです。
+keywords:
+  - DeepSeek Harness
+  - dsh
+  - DeepSeek Harness の設定
+  - DeepSeek Harness サードパーティ API
+  - DeepSeek Harness カスタムモデルAPI
+  - "@deepseek-ai/dsh"
+  - deepseek-v4-pro
+  - AI Agent API 中継
+alternateNames:
+  - DeepSeek Harness を LMU AI に接続
+  - dsh を LMU AI に接続
+faq:
+  - q: DeepSeek Harness を LMU AI に接続するにはどうすればよいですか？
+    a: "「設定」→「モデル」→「モデルプロバイダーを追加」を開き、「カスタムモデルAPI」に切り替えます。「プロバイダーID」に lmuai、「ベースURL」に https://api.lmuai.com/v1、「APIプロトコル」に OpenAI Chat Completions を設定し、「APIキー」に LMU AI コンソールの sk- キーを貼り付けます。「モデル」に deepseek-v4-pro を追加して「プロバイダーを作成」をクリックします。その後、入力欄右下のモデルセレクターでそのモデルを選びます。"
+  - q: 初回起動時に表示される「はじめに」ウィンドウの「API Key を追加」に LMU AI のキーを入力できますか？
+    a: "いいえ。このウィンドウの「API Key を追加」と「ログイン」は DeepSeek 公式のアカウントと API 用です。LMU AI を使うには、ウィンドウを閉じて「設定」でカスタムモデルAPI を追加してください。"
+  - q: DeepSeek Harness で API キーが無効と表示された場合はどうすればよいですか？
+    a: "キーが誤っているか期限切れです。LMU AI コンソールでキーのステータスを確認してから、「設定」→「モデル」で LMU AI の横にある「編集」をクリックし、キーを入力し直して「適用」をクリックしてください。"
+---
+
+**DeepSeek Harness**（コマンド名 `dsh`）は、DeepSeek が公開しているオープンソースのエージェントハーネスです。ブラウザの UI からプロジェクトのファイルを読み書きし、コマンドを実行できます。カスタムモデルAPI の追加に対応しているため、LMU AI にそのまま接続できます。
+
+<Callout type="info" title="開発者プレビュー">
+
+DeepSeek Harness は開発者プレビュー段階（バージョン 0.2）のため、リリースごとに UI や設定が変わる可能性があります。本ガイドは npm の `@deepseek-ai/dsh` 0.2.2-rc.5 で動作を確認しています。
+
+</Callout>
+
+## 前提条件
+
+1. 登録とチャージを済ませた LMU AI アカウント（[クイックスタート](/ja/docs/guide/getting-started)）と、使用したいモデル（例: `deepseek-v4-pro`）を含むグループの `sk-` で始まる API キー
+2. Node.js 24 以降（`node -v` で確認できます）
+
+## ステップ 1：DeepSeek Harness を起動する
+
+```bash
+npx @deepseek-ai/dsh web
+```
+
+ブラウザで `http://127.0.0.1:3080` が開きます。初回起動時は、2 つのウィンドウが順に表示されます:
+
+1. **プレビューに関するお知らせ**：「続ける」をクリックします
+2. **はじめに**：右上の **×** で閉じます。ここにある「API Key を追加」と「ログイン」は DeepSeek 公式アカウント用で、LMU AI 用ではありません
+
+## ステップ 2：LMU AI を追加する
+
+1. 左下の「その他」→「設定」をクリックし、左側で「モデル」を選びます
+2. 「モデルプロバイダーを追加」をクリックし、**カスタムモデルAPI** に切り替えます
+3. 各項目を次のように入力します:
+
+| 項目 | 値 |
+|---|---|
+| プロバイダーID | `lmuai`（作成後は変更できません） |
+| 表示名 | `LMU AI`（任意） |
+| ベースURL | `https://api.lmuai.com/v1` |
+| APIプロトコル | `OpenAI Chat Completions` |
+| APIキー | お使いの `sk-` キー |
+
+4. 「モデル」で「モデルを追加」をクリックし、モデル ID に `deepseek-v4-pro` を入力します
+5. **プロバイダーを作成** をクリックします
+
+<CN>
+
+![LMU AI のベースURL、プロトコル、キー、モデル ID を入力した DeepSeek Harness のカスタムモデルAPI フォーム](/images/tools/deepseek-harness/custom-provider-en.png)
+
+</CN>
+
+<Intl>
+
+![LMU AI のベースURL、プロトコル、キー、モデル ID を入力した DeepSeek Harness のカスタムモデルAPI フォーム](/images/tools/deepseek-harness/custom-provider-en-intl.png)
+
+</Intl>
+
+## ステップ 3：モデルを選択してテストする
+
+「設定」ウィンドウを閉じ、入力欄右下の「モデルを選択」をクリックして、**LMU AI** の下にある `deepseek-v4-pro` を選びます:
+
+![モデルセレクターで LMU AI の下にある deepseek-v4-pro を選択している画面](/images/tools/deepseek-harness/model-picker-en.png)
+
+「こんにちは、一文で返事してください」などのテストメッセージを送信します。返信があれば、設定は正常に機能しています。
+
+## さらにモデルを追加する
+
+「設定」→「モデル」で LMU AI の横にある「編集」をクリックし、別のモデル ID（例: `deepseek-v4-flash`、`glm-5.3`、`kimi-k3`）を追加して「適用」をクリックします。追加したモデルはモデルセレクターに表示されます。実際に使えるモデルはキーのグループによって決まります。全リストは[モデルギャラリー](/ja/docs/guide/models)を参照してください。
+
+## よくある問題
+
+### 「このターンは失敗しました · APIキーが無効です」
+
+キーが誤っているか期限切れです。LMU AI コンソールでキーのステータスを確認してから、「設定」→「モデル」で LMU AI の横にある「編集」をクリックし、キーを入力し直して「適用」をクリックしてください。
+
+### Claude Max グループのキーでエラーになる
+
+Claude Max グループは Anthropic プロトコルのみをサポートしています。カスタムモデルAPI をもう 1 つ追加してください。別のプロバイダーID（例: `lmuai-claude`）を付け、APIプロトコルを `Anthropic Messages`、ベースURL を `https://api.lmuai.com`（`/v1` は**付けない**）に設定します。1 つのプロバイダーで使えるプロトコルは 1 つだけなので、別のエントリーが必要です。

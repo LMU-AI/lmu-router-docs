@@ -1,0 +1,102 @@
+---
+title: DeepSeek Harness
+seoTitle: "DeepSeek Harness 서드파티 API 설정: Custom model API 가이드"
+description: DeepSeek의 오픈소스 DeepSeek Harness(dsh)를 Custom model API로 LMU AI에 연결하세요. base URL을 https://api.lmuai.com/v1로, 프로토콜을 OpenAI Chat Completions로 설정하면 DeepSeek V4 Pro 등의 모델을 사용할 수 있습니다.
+ogDescription: DeepSeek Harness를 LMU AI에 연결하세요. Settings → Models → Add model provider → Custom model API에서 base URL, sk- 키, 모델 ID를 입력하면 됩니다. 3단계면 끝납니다.
+keywords:
+  - DeepSeek Harness
+  - dsh
+  - DeepSeek Harness 설정
+  - DeepSeek Harness 서드파티 API
+  - DeepSeek Harness 커스텀 모델 API
+  - "@deepseek-ai/dsh"
+  - deepseek-v4-pro
+  - AI Agent API 릴레이
+alternateNames:
+  - DeepSeek Harness를 LMU AI에 연결
+  - dsh를 LMU AI에 연결
+faq:
+  - q: DeepSeek Harness를 LMU AI에 어떻게 연결하나요?
+    a: "Settings → Models → Add model provider를 열고 Custom model API로 전환하세요. Provider ID는 lmuai, Base URL은 https://api.lmuai.com/v1, API protocol은 OpenAI Chat Completions로 설정하고, API key에는 LMU AI 콘솔의 sk- 키를 붙여 넣습니다. Models에 deepseek-v4-pro를 추가하고 Create provider를 클릭하세요. 그런 다음 입력창 오른쪽 아래의 모델 선택기에서 해당 모델을 선택합니다."
+  - q: 처음 실행할 때 나타나는 Get started 창의 Add API Key에 LMU AI 키를 입력해도 되나요?
+    a: "아니요. 이 창의 Add API Key와 Sign in은 DeepSeek 공식 계정과 API용입니다. LMU AI를 사용하려면 창을 닫고 Settings에서 Custom model API를 추가하세요."
+  - q: DeepSeek Harness에서 API 키가 유효하지 않다고 표시되면 어떻게 해야 하나요?
+    a: "키가 잘못되었거나 만료되었습니다. LMU AI 콘솔에서 키의 상태를 확인한 다음 Settings → Models에서 LMU AI 옆의 Edit를 클릭하고 키를 다시 입력한 뒤 Apply를 클릭하세요."
+---
+
+**DeepSeek Harness**(명령어 이름 `dsh`)는 DeepSeek이 공개한 오픈소스 에이전트 하네스입니다. 브라우저 UI에서 프로젝트 파일을 읽고 쓰며 명령어를 실행합니다. Custom model API 추가를 지원하므로 LMU AI에 바로 연결할 수 있습니다.
+
+DeepSeek Harness에는 한국어 인터페이스가 없으므로 이 페이지에서는 영어 UI 표기를 그대로 사용합니다.
+
+<Callout type="info" title="개발자 프리뷰">
+
+DeepSeek Harness는 개발자 프리뷰 단계(버전 0.2)이므로 릴리스마다 UI와 설정이 바뀔 수 있습니다. 이 가이드는 npm의 `@deepseek-ai/dsh` 0.2.2-rc.5로 테스트했습니다.
+
+</Callout>
+
+## 사전 준비 사항
+
+1. 등록과 충전을 마친 LMU AI 계정([빠른 시작](/ko/docs/guide/getting-started))과, 사용하려는 모델(예: `deepseek-v4-pro`)이 포함된 그룹의 `sk-`로 시작하는 API 키
+2. Node.js 24 이상(`node -v`로 확인)
+
+## 1단계: DeepSeek Harness 실행
+
+```bash
+npx @deepseek-ai/dsh web
+```
+
+브라우저에서 `http://127.0.0.1:3080`이 열립니다. 처음 실행하면 창 두 개가 차례로 나타납니다:
+
+1. **Preview Notice**: Continue를 클릭합니다
+2. **Get started**: 오른쪽 위의 **×** 버튼으로 닫습니다. 여기 있는 Add API Key와 Sign in은 DeepSeek 공식 계정용이며 LMU AI용이 아닙니다
+
+## 2단계: LMU AI 추가
+
+1. 왼쪽 아래의 More → Settings를 클릭한 다음 왼쪽에서 Models를 선택합니다
+2. Add model provider를 클릭하고 **Custom model API**로 전환합니다
+3. 각 필드를 다음과 같이 입력합니다:
+
+| 필드 | 값 |
+|---|---|
+| Provider ID | `lmuai`(생성 후에는 변경할 수 없음) |
+| Display name | `LMU AI`(선택 사항) |
+| Base URL | `https://api.lmuai.com/v1` |
+| API protocol | `OpenAI Chat Completions` |
+| API key | 본인의 `sk-` 키 |
+
+4. Models에서 Add model을 클릭하고 모델 ID로 `deepseek-v4-pro`를 입력합니다
+5. **Create provider**를 클릭합니다
+
+<CN>
+
+![LMU AI의 base URL, 프로토콜, 키, 모델 ID를 입력한 DeepSeek Harness Custom model API 양식](/images/tools/deepseek-harness/custom-provider-en.png)
+
+</CN>
+
+<Intl>
+
+![LMU AI의 base URL, 프로토콜, 키, 모델 ID를 입력한 DeepSeek Harness Custom model API 양식](/images/tools/deepseek-harness/custom-provider-en-intl.png)
+
+</Intl>
+
+## 3단계: 모델 선택 및 테스트
+
+Settings 창을 닫고 입력창 오른쪽 아래의 Select model을 클릭한 다음 **LMU AI** 아래의 `deepseek-v4-pro`를 선택합니다:
+
+![모델 선택기에서 LMU AI 아래의 deepseek-v4-pro를 선택하는 화면](/images/tools/deepseek-harness/model-picker-en.png)
+
+"안녕하세요, 한 문장으로 답해 주세요" 같은 테스트 메시지를 보내세요. 응답이 오면 설정이 정상적으로 작동하는 것입니다.
+
+## 모델 추가
+
+Settings → Models에서 LMU AI 옆의 Edit를 클릭하고 다른 모델 ID(예: `deepseek-v4-flash`, `glm-5.3`, `kimi-k3`)를 추가한 뒤 Apply를 클릭합니다. 추가한 모델이 모델 선택기에 표시됩니다. 실제로 사용할 수 있는 모델은 키의 그룹에 따라 다르며, 전체 목록은 [모델 갤러리](/ko/docs/guide/models)를 참고하세요.
+
+## 자주 발생하는 문제
+
+### "This turn failed · API key is invalid"
+
+키가 잘못되었거나 만료되었습니다. LMU AI 콘솔에서 키의 상태를 확인한 다음 Settings → Models에서 LMU AI 옆의 Edit를 클릭하고 키를 다시 입력한 뒤 Apply를 클릭하세요.
+
+### Claude Max 그룹 키를 사용할 때 오류
+
+Claude Max 그룹은 Anthropic 프로토콜만 지원합니다. Custom model API를 하나 더 추가하세요. 다른 Provider ID(예: `lmuai-claude`)를 지정하고, API protocol은 `Anthropic Messages`로, Base URL은 `https://api.lmuai.com`(`/v1` **없이**)으로 설정합니다. 프로바이더마다 프로토콜을 하나만 사용하므로 별도 항목이 필요합니다.

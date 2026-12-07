@@ -1,0 +1,100 @@
+---
+title: DeepSeek Harness
+seoTitle: "DeepSeek Harness third-party API setup: Custom model API guide"
+description: Connect DeepSeek's open-source DeepSeek Harness (dsh) to LMU AI with a Custom model API — set the base URL to https://api.lmuai.com/v1 and the protocol to OpenAI Chat Completions to use DeepSeek V4 Pro and other models.
+ogDescription: Connect DeepSeek Harness to LMU AI — Settings → Models → Add model provider → Custom model API, then enter the base URL, your sk- key and a model ID. Three steps.
+keywords:
+  - DeepSeek Harness
+  - dsh
+  - Configure DeepSeek Harness
+  - DeepSeek Harness third-party API
+  - DeepSeek Harness Custom model API
+  - "@deepseek-ai/dsh"
+  - deepseek-v4-pro
+  - AI Agent API relay
+alternateNames:
+  - Connect DeepSeek Harness to LMU AI
+  - Connect dsh to LMU AI
+faq:
+  - q: How do I connect DeepSeek Harness to LMU AI?
+    a: "Open Settings → Models → Add model provider and switch to Custom model API. Set Provider ID to lmuai, Base URL to https://api.lmuai.com/v1 and API protocol to OpenAI Chat Completions, paste the sk- key from the LMU AI console as the API key, add deepseek-v4-pro under Models, and click Create provider. Then pick the model in the model selector at the bottom right of the input box."
+  - q: Can I enter my LMU AI key under Add API Key in the Get started window that appears on first launch?
+    a: "No. Add API Key and Sign in in that window are for DeepSeek's official account and API. To use LMU AI, close the window and add a Custom model API in Settings."
+  - q: What should I do if DeepSeek Harness says the API key is invalid?
+    a: "The key is wrong or expired. Confirm the key's status in the LMU AI console, then go to Settings → Models, click Edit next to LMU AI, enter the key again and click Apply."
+---
+
+**DeepSeek Harness** (command name `dsh`) is DeepSeek's open-source agent harness. It reads and writes project files and runs commands from a browser UI. It supports adding a Custom model API, so it connects to LMU AI directly.
+
+<Callout type="info" title="Developer preview">
+
+DeepSeek Harness is in developer preview (version 0.2), so its UI and settings may change between releases. This guide was tested with `@deepseek-ai/dsh` 0.2.2-rc.5 from npm.
+
+</Callout>
+
+## Prerequisites
+
+1. A registered, topped-up LMU AI account ([Quick Start](/en/docs/guide/getting-started)) and an API key that starts with `sk-`, in a group that includes the model you want to use (for example `deepseek-v4-pro`)
+2. Node.js 24 or later (check with `node -v`)
+
+## Step 1: Start DeepSeek Harness
+
+```bash
+npx @deepseek-ai/dsh web
+```
+
+Your browser opens `http://127.0.0.1:3080`. On first launch, two windows appear one after the other:
+
+1. **Preview Notice**: click Continue
+2. **Get started**: close it with the **×** in the top right. Add API Key and Sign in here are for a DeepSeek official account, not for LMU AI
+
+## Step 2: Add LMU AI
+
+1. Click More at the bottom left → Settings, then choose Models on the left
+2. Click Add model provider and switch to **Custom model API**
+3. Fill in the fields as follows:
+
+| Field | Value |
+|---|---|
+| Provider ID | `lmuai` (can't be changed after creation) |
+| Display name | `LMU AI` (optional) |
+| Base URL | `https://api.lmuai.com/v1` |
+| API protocol | `OpenAI Chat Completions` |
+| API key | Your `sk-` key |
+
+4. Under Models, click Add model and enter `deepseek-v4-pro` as the model ID
+5. Click **Create provider**
+
+<CN>
+
+![DeepSeek Harness Custom model API form with the LMU AI base URL, protocol, key and model ID filled in](/images/tools/deepseek-harness/custom-provider-en.png)
+
+</CN>
+
+<Intl>
+
+![DeepSeek Harness Custom model API form with the LMU AI base URL, protocol, key and model ID filled in](/images/tools/deepseek-harness/custom-provider-en-intl.png)
+
+</Intl>
+
+## Step 3: Select the model and test it
+
+Close the Settings window, click Select model at the bottom right of the input box, and choose `deepseek-v4-pro` under **LMU AI**:
+
+![Choosing deepseek-v4-pro under LMU AI in the model selector](/images/tools/deepseek-harness/model-picker-en.png)
+
+Send a test message such as "Hello, please reply in one sentence". If you get a reply, the setup works.
+
+## Add more models
+
+In Settings → Models, click Edit next to LMU AI, add another model ID (for example `deepseek-v4-flash`, `glm-5.3` or `kimi-k3`) and click Apply. The new model appears in the model selector. The models you can actually use depend on your key's group; see the [Model Gallery](/en/docs/guide/models) for the full list.
+
+## FAQ
+
+### "This turn failed · API key is invalid"
+
+The key is wrong or expired. Confirm the key's status in the LMU AI console, then go to Settings → Models, click Edit next to LMU AI, enter the key again and click Apply.
+
+### Errors with a Claude Max group key
+
+The Claude Max group only supports the Anthropic protocol. Add a second Custom model API: give it a different Provider ID (for example `lmuai-claude`), set API protocol to `Anthropic Messages`, and set Base URL to `https://api.lmuai.com` (**without** `/v1`). Each provider uses one protocol, so it needs its own entry.

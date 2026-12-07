@@ -1,0 +1,102 @@
+---
+title: DeepSeek Harness
+seoTitle: "إعداد واجهة API خارجية في DeepSeek Harness: دليل Custom model API"
+description: "اربط DeepSeek Harness (dsh)، إطار تشغيل الوكلاء مفتوح المصدر من DeepSeek، بـ LMU AI عبر Custom model API — اضبط Base URL على https://api.lmuai.com/v1 والبروتوكول على OpenAI Chat Completions لاستخدام DeepSeek V4 Pro ونماذج أخرى."
+ogDescription: "اربط DeepSeek Harness بـ LMU AI — Settings → Models → Add model provider → Custom model API، ثم أدخل Base URL ومفتاحك الذي يبدأ بـ sk- ومعرّف النموذج. ثلاث خطوات فقط."
+keywords:
+  - DeepSeek Harness
+  - dsh
+  - إعداد DeepSeek Harness
+  - DeepSeek Harness واجهة API خارجية
+  - DeepSeek Harness Custom model API
+  - "@deepseek-ai/dsh"
+  - deepseek-v4-pro
+  - ترحيل واجهة برمجة تطبيقات AI Agent
+alternateNames:
+  - ربط DeepSeek Harness بـ LMU AI
+  - ربط dsh بـ LMU AI
+faq:
+  - q: كيف أربط DeepSeek Harness بـ LMU AI؟
+    a: "افتح Settings → Models → Add model provider وبدّل إلى Custom model API. اضبط Provider ID على lmuai، وBase URL على https://api.lmuai.com/v1، وAPI protocol على OpenAI Chat Completions، والصق المفتاح الذي يبدأ بـ sk- من وحدة تحكم LMU AI في حقل API key، وأضف deepseek-v4-pro ضمن Models، ثم انقر Create provider. بعد ذلك اختر النموذج من محدد النماذج في الزاوية السفلية اليمنى من مربع الإدخال."
+  - q: هل يمكنني إدخال مفتاح LMU AI في Add API Key ضمن نافذة Get started التي تظهر عند التشغيل الأول؟
+    a: "لا. الخياران Add API Key وSign in في تلك النافذة مخصّصان لحساب DeepSeek الرسمي وواجهة API الخاصة به. لاستخدام LMU AI، أغلق النافذة وأضف Custom model API في Settings."
+  - q: ماذا أفعل إذا أفاد DeepSeek Harness بأن مفتاح API غير صالح؟
+    a: "المفتاح خاطئ أو منتهي الصلاحية. تأكد من حالة المفتاح في وحدة تحكم LMU AI، ثم انتقل إلى Settings → Models، وانقر Edit بجوار LMU AI، وأعد إدخال المفتاح، ثم انقر Apply."
+---
+
+**DeepSeek Harness** (اسم الأمر `dsh`) إطار تشغيل وكلاء مفتوح المصدر من DeepSeek. يقرأ ملفات المشروع ويكتبها وينفّذ الأوامر من واجهة في المتصفح. ويدعم إضافة Custom model API، لذا يتصل بـ LMU AI مباشرة.
+
+لا تتوفر لـ DeepSeek Harness واجهة باللغة العربية، لذا تستخدم هذه الصفحة أسماء عناصر الواجهة الإنجليزية.
+
+<Callout type="info" title="إصدار معاينة للمطورين">
+
+لا يزال DeepSeek Harness في مرحلة معاينة المطورين (الإصدار 0.2)، لذا قد تتغير واجهته وإعداداته بين الإصدارات. اختُبر هذا الدليل مع `@deepseek-ai/dsh` 0.2.2-rc.5 من npm.
+
+</Callout>
+
+## المتطلبات المسبقة
+
+1. حساب LMU AI مسجّل ومشحون ([البدء السريع](/ar/docs/guide/getting-started)) ومفتاح API يبدأ بـ `sk-`، ضمن مجموعة تتضمن النموذج الذي تريد استخدامه (مثل `deepseek-v4-pro`)
+2. Node.js 24 أو أحدث (تحقق بالأمر `node -v`)
+
+## الخطوة 1 — تشغيل DeepSeek Harness
+
+```bash
+npx @deepseek-ai/dsh web
+```
+
+يفتح المتصفح `http://127.0.0.1:3080`. عند التشغيل الأول تظهر نافذتان واحدة تلو الأخرى:
+
+1. **Preview Notice**: انقر Continue
+2. **Get started**: أغلقها بالزر **×** في الزاوية العلوية اليمنى. الخياران Add API Key وSign in هنا مخصّصان لحساب DeepSeek الرسمي، وليس لـ LMU AI
+
+## الخطوة 2 — إضافة LMU AI
+
+1. انقر More في الزاوية السفلية اليسرى → Settings، ثم اختر Models من الجانب الأيسر
+2. انقر Add model provider وبدّل إلى **Custom model API**
+3. املأ الحقول على النحو التالي:
+
+| الحقل | القيمة |
+|---|---|
+| Provider ID | `lmuai` (لا يمكن تغييره بعد الإنشاء) |
+| Display name | `LMU AI` (اختياري) |
+| Base URL | `https://api.lmuai.com/v1` |
+| API protocol | `OpenAI Chat Completions` |
+| API key | مفتاحك الذي يبدأ بـ `sk-` |
+
+4. ضمن Models، انقر Add model وأدخل `deepseek-v4-pro` معرّفًا للنموذج
+5. انقر **Create provider**
+
+<CN>
+
+![استمارة Custom model API في DeepSeek Harness بعد ملء Base URL والبروتوكول والمفتاح ومعرّف النموذج الخاصة بـ LMU AI](/images/tools/deepseek-harness/custom-provider-en.png)
+
+</CN>
+
+<Intl>
+
+![استمارة Custom model API في DeepSeek Harness بعد ملء Base URL والبروتوكول والمفتاح ومعرّف النموذج الخاصة بـ LMU AI](/images/tools/deepseek-harness/custom-provider-en-intl.png)
+
+</Intl>
+
+## الخطوة 3 — اختيار النموذج واختباره
+
+أغلق نافذة Settings، وانقر Select model في الزاوية السفلية اليمنى من مربع الإدخال، ثم اختر `deepseek-v4-pro` ضمن **LMU AI**:
+
+![اختيار deepseek-v4-pro ضمن LMU AI في محدد النماذج](/images/tools/deepseek-harness/model-picker-en.png)
+
+أرسل رسالة اختبار مثل «مرحبًا، من فضلك أجب بجملة واحدة». إذا تلقيت ردًا، فالإعداد يعمل.
+
+## إضافة نماذج أخرى
+
+في Settings → Models، انقر Edit بجوار LMU AI، وأضف معرّف نموذج آخر (مثل `deepseek-v4-flash` أو `glm-5.3` أو `kimi-k3`)، ثم انقر Apply. يظهر النموذج الجديد في محدد النماذج. تعتمد النماذج المتاحة لك فعليًا على مجموعة مفتاحك؛ راجع [معرض النماذج](/ar/docs/guide/models) للاطلاع على القائمة الكاملة.
+
+## المشكلات الشائعة
+
+### «This turn failed · API key is invalid»
+
+المفتاح خاطئ أو منتهي الصلاحية. تأكد من حالة المفتاح في وحدة تحكم LMU AI، ثم انتقل إلى Settings → Models، وانقر Edit بجوار LMU AI، وأعد إدخال المفتاح، ثم انقر Apply.
+
+### أخطاء عند استخدام مفتاح من مجموعة Claude Max
+
+لا تدعم مجموعة Claude Max إلا بروتوكول Anthropic. أضف Custom model API ثانيًا: امنحه Provider ID مختلفًا (مثل `lmuai-claude`)، واضبط API protocol على `Anthropic Messages`، واضبط Base URL على `https://api.lmuai.com` (**من دون** `/v1`). يستخدم كل مزوّد بروتوكولًا واحدًا، لذا يحتاج إلى إدخال خاص به.
