@@ -146,7 +146,7 @@ Authorization = "Bearer your sk- key generated in the console"
 
 - Reemplaza "tu clave sk- generada en la consola" de la última línea con tu clave `sk-`, **manteniendo un espacio entre `Bearer` y la clave**, por ejemplo `Authorization = "Bearer sk-xxxx"`
 - Coloca la sección `[model_providers.codex.http_headers]` **al final mismo** del archivo, sin ninguna otra configuración después
-- Las versiones nuevas de Codex ya no necesitan `auth.json`. Si creaste uno con la guía anterior, dejarlo no causa problemas, o puedes eliminarlo (consérvalo si usas la [habilidad de generación de imágenes de Codex App](/es/docs/tools/codex-api-image))
+- Las versiones más nuevas de Codex ya no necesitan `auth.json`. Si creaste uno con la guía anterior, dejarlo no causa problemas o puedes eliminarlo. Para activar la generación nativa de imágenes, consulta [Generación nativa de imágenes en Codex](/es/docs/tools/codex-api-image)
 - Si tu configuración antigua tiene `requires_openai_auth = true` en la sección `[model_providers.codex]`, simplemente elimina esa línea
 
 </Callout>

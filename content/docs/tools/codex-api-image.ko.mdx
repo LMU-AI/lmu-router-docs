@@ -1,86 +1,78 @@
 ---
-title: Codex App 이미지 생성 (api-image 스킬)
-description: Codex App에 커뮤니티 api-image 스킬을 설치해 API 모드에서 이미지 생성을 되살리세요 — LMU AI에서는 auth.json만 유지하면 되고, 평범한 말로 요청해 텍스트-이미지, 이미지-이미지, 인페인팅을 할 수 있습니다.
-ogDescription: "가장 간단한 Codex App 이미지 생성 가이드: Codex에게 https://github.com/yc-duan/api-image 의 스킬을 설치하라고 말하고 OpenAI image 2 표준 API로 이미지를 생성하세요 — LMU AI에서는 auth.json만 그대로 두면 됩니다."
+title: Codex 네이티브 이미지 생성 설정
+seoTitle: "Codex 네이티브 이미지 생성: config.toml 3줄로 활성화"
+description: 서드파티 스킬 설치 없이 config.toml에 3줄만 추가하고 완전히 재시작한 뒤 새 스레드를 열면 Codex App / CLI 기본 이미지 생성을 바로 사용할 수 있습니다.
+ogDescription: "Codex API 모드 네이티브 이미지 생성 최소 설정: config.toml에 image_generation = true, requires_openai_auth = false, x-openai-actor-authorization 헤더를 추가하고 재시작 후 새 스레드를 여세요."
 keywords:
-  - Codex App 이미지 생성
-  - api-image
-  - Codex 스킬
   - Codex 이미지 생성
-  - gpt-image-2
-  - Codex 이미지 편집
-  - Codex 인페인팅
+  - Codex 네이티브 이미지 생성
+  - Codex App 이미지 생성
+  - Codex image_generation
+  - local-image-extension
+  - x-openai-actor-authorization
+  - requires_openai_auth
+  - gpt-5.6-sol 이미지 생성
 alternateNames:
-  - Codex App 이미지 생성 스킬
-  - api-image 설치
+  - Codex 기본 이미지 생성
+  - Codex config.toml 이미지 생성
 faq:
-  - q: api-image란 무엇인가요?
-    a: "커뮤니티가 관리하는 서드파티 Codex 스킬(MIT 라이선스)입니다. API 모드의 Codex App에는 내장 imagegen이 없는데, 이 스킬을 설치하면 직접 설정한 OpenAI 호환 이미지 엔드포인트 — LMU AI의 gpt-image-2 — 를 통해 이미지를 생성할 수 있습니다."
-  - q: 어떻게 설치하나요?
-    a: "Codex App을 열고 이렇게만 말하세요: https://github.com/yc-duan/api-image 의 스킬을 설치해 줘 — OpenAI image 2 표준 API로 이미지를 생성하고 싶어, 사용법은 https://github.com/yc-duan/api-image 를 참고해. Codex가 알아서 설치하며, 끝난 뒤 Codex App을 재시작하세요. 저장소를 `~/.codex/skills/api-image` 로 직접 클론해도 됩니다."
-  - q: base URL과 API 키를 따로 입력해야 하나요?
-    a: 따로 입력하지 않습니다. 실행 시 `~/.codex/auth.json` 에서 `OPENAI_API_KEY` 를, `config.toml` 에서 공급자의 `base_url` 을 읽습니다. 갱신된 가이드는 이제 Codex의 키를 `config.toml` 의 요청 헤더에 넣지만, 이 스킬은 `auth.json` 만 읽으므로 동일한 `sk-` 키를 담은 `auth.json` 을 유지하세요.
-  - q: 이미지 생성이 model_not_found 또는 403으로 실패합니다
-    a: 사용 중인 키의 그룹이 `gpt-image-2` 를 제공하지 않습니다. 콘솔의 "사용 가능한 모델"에서 해당 그룹의 모델 목록을 확인하거나, 이미지 생성이 활성화된 그룹으로 전환하세요.
-  - q: 생성된 이미지는 어디에 저장되나요?
-    a: 기본적으로 Codex의 현재 작업 디렉터리에 `provider-image-20260920-153000.png` 같은 이름으로 저장됩니다. 다른 곳에 저장하려면 대화에서 경로를 지정하세요.
+  - q: 서드파티 api-image 스킬을 여전히 설치해야 하나요?
+    a: 아니요. 커뮤니티 스킬을 설치하는 기존 방법은 더 이상 필요하지 않습니다. config.toml에 3줄만 추가하면 Codex 기본 image_gen 도구가 활성화되며, 이전에 설치했다면 ~/.codex/skills/api-image를 삭제해도 됩니다.
+  - q: config.toml을 수정했는데도 이미지 생성 도구가 없다고 나옵니다
+    a: Codex를 완전히 종료했다가 다시 실행하고(macOS / Linux에서 백그라운드 프로세스가 남으면 pkill -9 -f codex 실행), 반드시 새 스레드(New Thread)를 시작하세요. 기존 스레드는 도구 목록을 새로 불러오지 않습니다.
+  - q: requires_openai_auth = false로 설정하면 API 키 인증이 꺼지나요?
+    a: 아니요. 공식 계정 로그인 경로 대신 커스텀 공급자에서 로컬 이미지 확장을 활성화하도록 지시할 뿐이며, config.toml의 Authorization 헤더(또는 auth.json 키)는 정상 전송됩니다.
+  - q: 그룹 미지원 또는 이미지 생성 실패 오류가 발생합니다
+    a: "이미지 생성을 지원하는 모델(예: gpt-5.6-sol)을 사용 중인지, API 키 그룹에 이미지 생성 권한이 열려 있는지 확인하세요."
 ---
 
-[api-image](https://github.com/yc-duan/api-image) 는 커뮤니티 스킬(MIT 라이선스)입니다. API 모드의 Codex App에는 내장 imagegen이 없는데, 이 스킬을 설치하면 직접 설정한 OpenAI 호환 이미지 엔드포인트를 통해 이미지를 생성할 수 있습니다. `~/.codex` 에 있는 키와 엔드포인트를 그대로 재사용하므로, 대화에서 한 문장이면 충분합니다.
+최신 Codex(Desktop / CLI)는 기본 클라이언트 측 이미지 생성을 지원하므로 **더 이상 서드파티 `api-image` 스킬을 설치할 필요가 없습니다**. `config.toml`에 3줄만 추가하고 완전히 재시작한 뒤 새 스레드를 열면 바로 사용할 수 있습니다.
 
-<Callout type="warn" title="서드파티 커뮤니티 스킬">
+---
 
-이 스킬은 사용자의 컴퓨터에서 실행되며, `~/.codex/auth.json` 에서 키를 읽고, 프롬프트와 참조 이미지를 공급자에게 전송합니다 — 설치 전에 이 점을 감안하시기 바랍니다. 작성자도 공급자마다 호환성이 다르다고 언급하고 있으니, 실제 오류 메시지를 기준으로 판단하세요.
+## 1단계: `config.toml` 수정
+
+설정 파일을 엽니다:
+
+- **macOS / Linux**: `~/.codex/config.toml`
+- **Windows**: `%USERPROFILE%\.codex\config.toml`
+
+기존 설정을 유지한 채 아래 **3줄**을 추가하거나 수정합니다:
+
+```toml
+[features]
+image_generation = true
+
+[model_providers.codex]
+name = "codex"
+base_url = "https://api.lmuai.com"
+wire_api = "responses"
+requires_openai_auth = false
+
+[model_providers.codex.http_headers]
+Authorization = "Bearer 콘솔에서 발급한 sk- 키"
+"x-openai-actor-authorization" = "local-image-extension"
+```
+
+<Callout type="info" title="auth.json 인증을 계속 사용하는 경우">
+
+`Authorization` 줄을 빼고 `"x-openai-actor-authorization" = "local-image-extension"`만 남기거나 `[model_providers.codex]` 아래에 인라인으로 `http_headers = { "x-openai-actor-authorization" = "local-image-extension" }`를 작성하세요. 같은 provider에서 `[model_providers.codex.http_headers]`와 인라인 `http_headers = { ... }`를 동시에 쓰면 TOML 중복 키 오류가 발생합니다.
 
 </Callout>
 
 ---
 
-## 준비: auth.json 유지하기
+## 2단계: 완전히 재시작하고 새 스레드 열기
 
-이 스킬은 `~/.codex/auth.json` (Windows에서는 `%USERPROFILE%\.codex\auth.json`)에서 키를 읽습니다. 갱신된 [Codex App 가이드](/ko/docs/tools/codex-app)는 이제 키를 `config.toml` 의 요청 헤더에 넣고 `auth.json` 이 더 이상 필요하지 않지만, 이 스킬을 쓰려면 동일한 키를 담은 `auth.json` 을 하나 유지해야 합니다:
-
-```json
-{
-  "OPENAI_API_KEY": "your sk- key generated in the console"
-}
-```
-
-이전 가이드대로 이미 `auth.json` 을 만들어 두었다면 그대로 두면 됩니다.
-
----
-
-## 설치: Codex에게 한 문장
-
-Codex App을 열고 이렇게만 말하세요:
-
-> https://github.com/yc-duan/api-image 의 스킬을 설치해 줘 — OpenAI image 2 표준 API로 이미지를 생성하고 싶어. 사용법은 https://github.com/yc-duan/api-image 를 참고해
-
-Codex가 저장소를 `~/.codex/skills/api-image` (Windows에서는 `%USERPROFILE%\.codex\skills\api-image`)에 알아서 넣어 줍니다. 그 다음 **Codex App을 재시작**하세요.
-
-직접 설치해도 됩니다:
-
-```bash
-git clone https://github.com/yc-duan/api-image.git ~/.codex/skills/api-image
-```
-
----
-
-## 사용: 역시 한 문장
-
-| 원하는 작업 | 이렇게 말하세요 |
-|------|------|
-| 텍스트 → 이미지 | api-image로 2048x1152 시네마틱 사진을 생성해 줘: 비 내리는 밤의 도쿄 거리, 네온 반사, 실사 사진 스타일 |
-| 이미지 → 이미지 | 이 이미지의 구도와 포즈를 참고해서 따뜻한 느낌의 일러스트를 생성해 줘 — 피사체의 포즈는 유지하고 원본을 그대로 베끼지는 말아 줘 |
-| 인페인팅 | 이 이미지의 빨간 컵을 초록색으로 바꿔 줘. 원래 형태, 구도, 조명은 유지해 줘 |
-| 옵션 명시 | api-image로 1024x1024 플랫 일러스트를 생성해 줘. quality low, 2장, ./public/cover.png 에 저장 |
-
-기본값은 `gpt-image-2`, `2048x1152`, quality high, 1장입니다. 크기, 품질, 장수, 출력 경로는 모두 대화에서 바로 바꿀 수 있습니다. 출력물은 기본적으로 현재 작업 디렉터리에 저장됩니다(`provider-image-<timestamp>.png`).
+1. Codex App / CLI를 **완전히 종료**한 뒤 다시 실행합니다(macOS / Linux에서 백그라운드 프로세스가 남아 있으면 `pkill -9 -f codex` 실행)
+2. **새 스레드(New Thread)를 생성**해 클라이언트가 기본 `image_gen` 도구를 다시 등록하도록 합니다
+3. 대화창에 자연어로 이미지 생성을 요청하면 바로 생성 및 표시됩니다(기존 스레드에는 새 도구가 반영되지 않습니다)
 
 ---
 
 ## 참고 사항
 
-- **LMU AI에서는 `auth.json` 만 유지하면 됩니다**: 스킬은 `auth.json` (키)과 `config.toml` (엔드포인트)을 읽으며, 이는 전체 엔드포인트 `https://api.lmuai.com/v1/images/generations` 및 `/v1/images/edits` 에 해당합니다
-- `model_not_found` / 403: 사용 중인 키의 그룹에 이미지 모델이 포함되어 있지 않습니다 — 콘솔의 "사용 가능한 모델"을 확인하거나 그룹을 전환하세요
-- `gpt-image-2` 는 투명 배경을 지원하지 않으며, 업스트림이 요청한 크기를 정규화할 수 있으므로 실제 출력물을 기준으로 판단하세요
+- **기존 스킬 불필요**: 예전 가이드대로 `api-image`를 설치했다면 `~/.codex/skills/api-image`를 삭제해도 됩니다
+- **모델 및 그룹**: 이미지 생성 지원 모델(예: `gpt-5.6-sol`)과 이미지 생성이 허용된 키 그룹을 사용하세요
+- **인증 안내**: `requires_openai_auth = false`는 커스텀 공급자에서 로컬 이미지 확장을 활성화할 뿐이며, 업스트림 API 키 인증을 비활성화하지 않습니다
+- **코드에서 직접 호출**: API 직접 호출은 [GPT 이미지 생성 API](/ko/docs/api/gpt-image)를 참고하세요

@@ -1,86 +1,78 @@
 ---
-title: توليد الصور في Codex App (مهارة api-image)
-description: ثبّت مهارة api-image المجتمعية في Codex App لاستعادة توليد الصور في وضع API — مع LMU AI يكفي الإبقاء على ملف auth.json، ثم اطلب بلغة عادية التحويل من نص إلى صورة، ومن صورة إلى صورة، والتعديل الموضعي للصور.
-ogDescription: "أبسط دليل لتوليد الصور في Codex App: اطلب من Codex تثبيت المهارة من https://github.com/yc-duan/api-image وتوليد الصور عبر واجهة OpenAI image 2 القياسية — ومع LMU AI يكفي الإبقاء على ملف auth.json في مكانه."
+title: توليد الصور الأصلي في Codex
+seoTitle: "توليد الصور الأصلي في Codex: 3 أسطر في config.toml"
+description: فعّل توليد الصور المدمج في Codex App وCLI بإضافة 3 أسطر في config.toml دون الحاجة إلى أي Skill خارجي. أعد التشغيل وافتح محادثة جديدة للبدء.
+ogDescription: "أبسط إعداد لتوليد الصور الأصلي في وضع API لـ Codex: أضف image_generation = true وrequires_openai_auth = false وترويسة x-openai-actor-authorization ثم أعد التشغيل وابدأ محادثة جديدة."
 keywords:
-  - توليد الصور في Codex App
-  - api-image
-  - مهارة Codex
-  - توليد الصور بواسطة Codex
-  - gpt-image-2
-  - تعديل الصور في Codex
-  - التعديل الموضعي للصور في Codex
+  - توليد الصور Codex
+  - Codex توليد الصور الأصلي
+  - Codex App صور
+  - Codex image_generation
+  - local-image-extension
+  - x-openai-actor-authorization
+  - requires_openai_auth
+  - gpt-5.6-sol صور
 alternateNames:
-  - مهارة توليد الصور في Codex App
-  - تثبيت api-image
+  - توليد الصور المدمج في Codex
+  - إعداد توليد الصور config.toml
 faq:
-  - q: ما هي api-image؟
-    a: "مهارة Codex خارجية يتولى صيانتها المجتمع (برخصة MIT): لا يتضمن Codex App في وضع API أداة توليد صور مدمجة، وبتثبيت هذه المهارة يصبح قادرًا على توليد الصور عبر نقطة نهاية الصور المتوافقة مع OpenAI التي تضبطها بنفسك — وهي gpt-image-2 من LMU AI."
-  - q: كيف أثبّتها؟
-    a: "افتح Codex App وقل له فقط: ثبّت المهارة من https://github.com/yc-duan/api-image — أريد توليد الصور عبر واجهة OpenAI image 2 القياسية، وانظر تعليمات الاستخدام على https://github.com/yc-duan/api-image. سيتولى Codex التثبيت بنفسه؛ أعد تشغيل Codex App بعد ذلك. ويمكنك أيضًا استنساخ المستودع إلى `~/.codex/skills/api-image` يدويًا."
-  - q: هل يجب أن أُدخل عنوان الـ base URL ومفتاح API بشكل منفصل؟
-    a: ليس بشكل منفصل. فهي تقرأ عند التشغيل `OPENAI_API_KEY` من `~/.codex/auth.json` وتقرأ `base_url` الخاص بالمزوّد من `config.toml`. يضع الدليل المحدَّث الآن مفتاح Codex في ترويسة طلب داخل `config.toml`، لكن هذه المهارة تقرأ `auth.json` فقط، لذا أبقِ ملف `auth.json` يحتوي على المفتاح `sk-` نفسه.
-  - q: فشل توليد الصورة مع model_not_found أو 403
-    a: المجموعة التابعة لمفتاحك لا توفّر `gpt-image-2`. راجع قائمة موديلات المجموعة ضمن "الموديلات المتاحة" في لوحة التحكم، أو انتقل إلى مجموعة يكون فيها توليد الصور مفعَّلًا.
-  - q: أين تُحفظ الصور المولَّدة؟
-    a: تُحفظ افتراضيًا في مجلد العمل الحالي لـ Codex، بأسماء مثل `provider-image-20260920-153000.png`؛ حدّد مسارًا في المحادثة لحفظها في مكان آخر.
+  - q: هل ما زلت بحاجة إلى تثبيت مهارة api-image الخارجية؟
+    a: لا، الطريقة القديمة لتثبيت مهارة المجتمع أصبحت قديمة. إضافة 3 أسطر في config.toml تفعّل أداة image_gen المدمجة مباشرة؛ ويمكنك حذف ~/.codex/skills/api-image إن كنت قد ثبتّها سابقًا.
+  - q: عدّلت config.toml لكن Codex ما زال يقول إنه لا توجد أداة لتوليد الصور
+    a: أغلق Codex تمامًا وأعد تشغيله (على macOS / Linux نفّذ pkill -9 -f codex إن بقيت عمليات بالخلفية) ثم افتح محادثة جديدة (New Thread). المحادثات القديمة لا تعيد تحميل قائمة الأدوات.
+  - q: هل يعطّل requires_openai_auth = false المصادقة بمفتاح API؟
+    a: لا. هذا الإعداد يُعلم Codex فقط بعدم اشتراط تسجيل الدخول الرسمي لتفعيل إضافة الصور المحلية، بينما يستمر إرسال ترويسة Authorization في config.toml (أو مفتاح auth.json) بشكل طبيعي.
+  - q: لماذا يفشل توليد الصور بخطأ في المجموعة أو النموذج؟
+    a: تأكد من استخدام نموذج يدعم توليد الصور (مثل gpt-5.6-sol) وأن مجموعة مفتاح API لديك تسمح بتوليد الصور.
 ---
 
-إنّ [api-image](https://github.com/yc-duan/api-image) مهارة مجتمعية (برخصة MIT): لا يتضمن Codex App في وضع API أداة توليد صور مدمجة، وبمجرد تثبيت هذه المهارة يصبح قادرًا على توليد الصور عبر نقطة نهاية الصور المتوافقة مع OpenAI التي تضبطها بنفسك. وهي تعيد استخدام المفتاح ونقطة النهاية الموجودين في `~/.codex`، وتكفي جملة واحدة في المحادثة.
+تدعم الإصدارات الحديثة من Codex (تطبيق سطح المكتب وCLI) توليد الصور المدمج مباشرة من العميل — **لم تعد بحاجة إلى تثبيت مهارة `api-image` الخارجية**. أضف 3 أسطر في `config.toml`، وأعد تشغيل Codex بالكامل، ثم افتح محادثة جديدة.
 
-<Callout type="warn" title="مهارة مجتمعية من طرف ثالث">
+---
 
-تعمل على جهازك، وتقرأ المفتاح من `~/.codex/auth.json`، وترسل مطالبتك والصور المرجعية إلى المزوّد — فتأكد من أنك مرتاح لذلك قبل التثبيت. ويشير المؤلف أيضًا إلى أن التوافق يتفاوت بين المزوّدين، لذا اعتبر رسائل الخطأ الفعلية هي المصدر الموثوق.
+## الخطوة 1: تعديل `config.toml`
+
+افتح ملف الإعدادات:
+
+- **macOS / Linux**: `~/.codex/config.toml`
+- **Windows**: `%USERPROFILE%\.codex\config.toml`
+
+احتفظ ببقية إعداداتك وأضف أو عدّل هذه **الأسطر الثلاثة**:
+
+```toml
+[features]
+image_generation = true
+
+[model_providers.codex]
+name = "codex"
+base_url = "https://api.lmuai.com"
+wire_api = "responses"
+requires_openai_auth = false
+
+[model_providers.codex.http_headers]
+Authorization = "Bearer مفتاح-sk-الخاص-بك"
+"x-openai-actor-authorization" = "local-image-extension"
+```
+
+<Callout type="info" title="إذا كنت لا تزال تستخدم auth.json للمصادقة">
+
+احذف سطر `Authorization` وأبقِ `"x-openai-actor-authorization" = "local-image-extension"` (أو اكتبها سطريًا `http_headers = { "x-openai-actor-authorization" = "local-image-extension" }` داخل `[model_providers.codex]`). لا تجمع بين `[model_providers.codex.http_headers]` والصيغة السطرية `http_headers = { ... }` للمزوّد نفسه وإلا سيظهر خطأ تكرار مفتاح TOML.
 
 </Callout>
 
 ---
 
-## التحضير: أبقِ ملف auth.json
+## الخطوة 2: إعادة التشغيل الكامل وفتح محادثة جديدة
 
-تقرأ هذه المهارة المفتاح من `~/.codex/auth.json` (على Windows: `%USERPROFILE%\.codex\auth.json`). يضع [دليل Codex App](/ar/docs/tools/codex-app) المحدَّث المفتاح الآن في ترويسة طلب داخل `config.toml` ولم يعد بحاجة إلى `auth.json`، لكن لاستخدام هذه المهارة تحتاج إلى الإبقاء على ملف واحد يحتوي على المفتاح نفسه:
-
-```json
-{
-  "OPENAI_API_KEY": "your sk- key generated in the console"
-}
-```
-
-إن كنت قد أنشأت `auth.json` سابقًا بالدليل القديم، فاتركه كما هو.
-
----
-
-## التثبيت: جملة واحدة إلى Codex
-
-افتح Codex App وقل له فقط:
-
-> ثبّت المهارة من https://github.com/yc-duan/api-image — أريد توليد الصور عبر واجهة OpenAI image 2 القياسية؛ انظر تعليمات الاستخدام على https://github.com/yc-duan/api-image
-
-سيضع Codex المستودع بنفسه في `~/.codex/skills/api-image` (أو `%USERPROFILE%\.codex\skills\api-image` على Windows)؛ ثم **أعد تشغيل Codex App** بعد ذلك.
-
-والتثبيت اليدوي ممكن أيضًا:
-
-```bash
-git clone https://github.com/yc-duan/api-image.git ~/.codex/skills/api-image
-```
-
----
-
-## الاستخدام: جملة واحدة أيضًا
-
-| ما تريده | قل هذا |
-|------|------|
-| من نص إلى صورة | استخدم api-image لتوليد صورة سينمائية بمقاس 2048x1152: شارع في طوكيو ليلًا تحت المطر، انعكاسات النيون، بأسلوب تصوير واقعي |
-| من صورة إلى صورة | باستخدام تركيب هذه الصورة ووضعية الشخص فيها كمرجع، ولّد رسمًا توضيحيًا دافئ الأجواء — احتفظ بوضعية الشخص ولا تنسخ الأصل |
-| التعديل الموضعي | غيّر الكوب الأحمر في هذه الصورة إلى اللون الأخضر، مع الحفاظ على الشكل والتركيب والإضاءة الأصلية |
-| خيارات صريحة | استخدم api-image لتوليد رسم توضيحي مسطّح بمقاس 1024x1024، بجودة low، وصورتين، مع الحفظ إلى ./public/cover.png |
-
-القيم الافتراضية هي `gpt-image-2` و`2048x1152` وجودة high وصورة واحدة؛ ويمكن تغيير المقاس والجودة والعدد ومسار الإخراج كلها من داخل المحادثة مباشرة. ويُحفظ الناتج افتراضيًا في مجلد العمل الحالي (`provider-image-<timestamp>.png`).
+1. **أغلق Codex App / CLI تمامًا** ثم أعد فتحه (على macOS / Linux نفّذ `pkill -9 -f codex` إذا بقيت عملية في الخلفية)
+2. **افتح محادثة جديدة (New Thread)** ليعيد العميل بناء سجل الأدوات مع `image_gen`
+3. اطلب من Codex توليد الصورة بلغة طبيعية (المحادثات القديمة لن تحمّل الأداة الجديدة)
 
 ---
 
 ## ملاحظات
 
-- **مع LMU AI، يكفي الإبقاء على `auth.json`**: تقرأ المهارة `auth.json` (المفتاح) و`config.toml` (نقطة النهاية)، وهو ما يقابل نقطتي النهاية الكاملتين `https://api.lmuai.com/v1/images/generations` و`/v1/images/edits`
-- `model_not_found` / 403: المجموعة التابعة لمفتاحك لا تتضمن موديل الصور — راجع "الموديلات المتاحة" في لوحة التحكم أو انتقل إلى مجموعة أخرى
-- لا يدعم `gpt-image-2` الخلفيات الشفافة، وقد يُوحّد الطرف العلوي المقاسات المطلوبة، لذا اعتمد على الناتج الفعلي
+- **لا حاجة للمهارة القديمة**: إذا كنت قد ثبّت `api-image` سابقًا يمكنك حذف `~/.codex/skills/api-image`
+- **النموذج والمجموعة**: استخدم نموذجًا يدعم الصور (مثل `gpt-5.6-sol`) ومجموعة مفتاح تسمح بتوليد الصور
+- **المصادقة**: `requires_openai_auth = false` يفعّل فقط إضافة الصور المحلية للمزوّدات المخصّصة ولا يعطّل مصادقة مفتاح API
+- **الاستدعاء البرمجي المباشر**: لاستدعاء واجهة الصور من الكود، راجع [واجهة صور GPT](/ar/docs/api/gpt-image)

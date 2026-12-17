@@ -146,7 +146,7 @@ Authorization = "Bearer your sk- key generated in the console"
 
 - استبدل "your sk- key generated in the console" في السطر الأخير بمفتاح `sk-` الخاص بك، **مع الإبقاء على مسافة واحدة بين `Bearer` والمفتاح**، مثال: `Authorization = "Bearer sk-xxxx"`
 - ضع القسم `[model_providers.codex.http_headers]` في **نهاية** الملف تمامًا، دون أي إعدادات أخرى بعده
-- إصدارات Codex الأحدث لم تعد تحتاج إلى `auth.json`. إذا أنشأته وفق الدليل القديم، فلا ضرر من تركه كما هو، أو يمكنك حذفه (أبقِه إن كنت تستخدم [مهارة توليد الصور في تطبيق Codex](/ar/docs/tools/codex-api-image))
+- لم تعد إصدارات Codex الأحدث بحاجة إلى `auth.json`. إن كنت قد أنشأته وفق الدليل القديم فلا ضرر من تركه أو حذفه. لتفعيل توليد الصور المدمج راجع [توليد الصور الأصلي في Codex](/ar/docs/tools/codex-api-image)
 - إذا كان إعدادك القديم يحتوي على `requires_openai_auth = true` داخل القسم `[model_providers.codex]`، فاحذف ذلك السطر فقط
 
 </Callout>

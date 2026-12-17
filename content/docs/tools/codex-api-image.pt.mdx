@@ -1,86 +1,78 @@
 ---
-title: Geração de imagens no Codex App (skill api-image)
-description: Instale a skill comunitária api-image no Codex App para recuperar a geração de imagens no modo API — com a LMU AI basta manter o auth.json e depois pedir em linguagem natural texto para imagem, imagem para imagem e inpainting.
-ogDescription: "Guia mais simples de geração de imagens no Codex App: peça ao Codex para instalar a skill em https://github.com/yc-duan/api-image e gere imagens com a API padrão OpenAI image 2 — com a LMU AI basta manter o auth.json no lugar."
+title: Geração nativa de imagens no Codex
+seoTitle: "Geração nativa de imagens no Codex: 3 linhas no config.toml"
+description: Ative a geração de imagens nativa no Codex App e CLI com 3 linhas no config.toml — sem precisar de skill de terceiros. Reinicie e abra uma nova conversa.
+ogDescription: "Configuração mínima para geração nativa de imagens no Codex em modo API: adicione image_generation = true, requires_openai_auth = false e o cabeçalho x-openai-actor-authorization, reinicie e abra um novo tópico."
 keywords:
-  - geração de imagens Codex App
-  - api-image
-  - skill do Codex
-  - geração de imagens Codex
-  - gpt-image-2
-  - edição de imagens Codex
-  - inpainting Codex
+  - Codex geração de imagens
+  - Codex imagem nativa
+  - Codex App imagens
+  - Codex image_generation
+  - local-image-extension
+  - x-openai-actor-authorization
+  - requires_openai_auth
+  - gpt-5.6-sol imagens
 alternateNames:
-  - skill de geração de imagens do Codex App
-  - instalação do api-image
+  - Codex imagegen nativo
+  - Codex config.toml imagens
 faq:
-  - q: O que é o api-image?
-    a: "Uma skill de terceiros mantida pela comunidade para o Codex (licença MIT): o Codex App no modo API não tem imagegen embutido e, com essa skill instalada, ele consegue gerar imagens através do endpoint de imagens compatível com OpenAI que você configurar — o gpt-image-2 da LMU AI."
-  - q: Como eu instalo?
-    a: "Abra o Codex App e simplesmente diga: instale a skill em https://github.com/yc-duan/api-image — quero gerar imagens com a API padrão OpenAI image 2, veja as instruções de uso em https://github.com/yc-duan/api-image. O Codex instala sozinho; reinicie o Codex App depois. Você também pode clonar o repositório manualmente em `~/.codex/skills/api-image`."
-  - q: Preciso preencher a base URL e a API key separadamente?
-    a: Não separadamente. Em tempo de execução ele lê a `OPENAI_API_KEY` de `~/.codex/auth.json` e a `base_url` do provedor em `config.toml`. O guia atualizado agora coloca a chave do Codex em um cabeçalho de requisição no `config.toml`, mas essa skill só lê o `auth.json`, então mantenha um `auth.json` com a mesma chave `sk-`.
-  - q: A geração de imagens falha com model_not_found ou 403
-    a: O grupo da sua chave não expõe o `gpt-image-2`. Verifique a lista de modelos do grupo em "Modelos disponíveis" no console ou troque para um grupo com geração de imagens habilitada.
-  - q: Onde as imagens geradas são salvas?
-    a: Por padrão no diretório de trabalho atual do Codex, com nomes como `provider-image-20260920-153000.png`; informe um caminho na conversa para salvá-las em outro lugar.
+  - q: Ainda preciso instalar a skill de terceiros api-image?
+    a: Não, o método antigo com a skill da comunidade está obsoleto. Com 3 linhas no config.toml você ativa diretamente a ferramenta nativa image_gen; se instalou antes, pode remover ~/.codex/skills/api-image.
+  - q: Alterei o config.toml mas o Codex ainda diz que não há ferramenta de imagem
+    a: Feche e reinicie o Codex completamente (no macOS / Linux execute pkill -9 -f codex se houver processos restantes) e inicie uma nova conversa (New Thread). Conversas antigas não recarregam o registro de ferramentas.
+  - q: Definir requires_openai_auth = false desativa a autenticação da chave API?
+    a: Não. Isso apenas informa ao Codex para não exigir login oficial da conta e ativar a extensão local de imagem; seu cabeçalho Authorization no config.toml (ou a chave do auth.json) continua sendo enviado normalmente.
+  - q: Por que a geração de imagem falha com erro de grupo ou modelo?
+    a: Confirme se está usando um modelo compatível com geração de imagens (como gpt-5.6-sol) e se o grupo da sua chave API libera geração de imagens.
 ---
 
-O [api-image](https://github.com/yc-duan/api-image) é uma skill comunitária (licença MIT): o Codex App no modo API não tem imagegen embutido e, assim que essa skill é instalada, ele consegue gerar imagens através do endpoint de imagens compatível com OpenAI que você mesmo configurar. Ela reaproveita a chave e o endpoint que já estão no seu `~/.codex`, e uma única frase na conversa já basta.
+As versões recentes do Codex (Desktop e CLI) já suportam geração de imagens nativa no cliente — **não é mais necessário instalar a skill de terceiros `api-image`**. Basta adicionar 3 linhas no `config.toml`, reiniciar o Codex por completo e abrir uma nova conversa.
 
-<Callout type="warn" title="Skill comunitária de terceiros">
+---
 
-Ela roda na sua máquina, lê a chave de `~/.codex/auth.json` e envia seu prompt e imagens de referência para o provedor — certifique-se de que você está confortável com isso antes de instalar. O autor também observa que a compatibilidade varia entre provedores, então trate as mensagens de erro reais como a fonte da verdade.
+## Passo 1: Atualizar o `config.toml`
+
+Abra seu arquivo de configuração:
+
+- **macOS / Linux**: `~/.codex/config.toml`
+- **Windows**: `%USERPROFILE%\.codex\config.toml`
+
+Mantenha o restante da sua configuração e adicione ou atualize estas **3 linhas**:
+
+```toml
+[features]
+image_generation = true
+
+[model_providers.codex]
+name = "codex"
+base_url = "https://api.lmuai.com"
+wire_api = "responses"
+requires_openai_auth = false
+
+[model_providers.codex.http_headers]
+Authorization = "Bearer sua-chave-sk-do-console"
+"x-openai-actor-authorization" = "local-image-extension"
+```
+
+<Callout type="info" title="Se você ainda autentica usando auth.json">
+
+Remova a linha `Authorization` e mantenha `"x-openai-actor-authorization" = "local-image-extension"` (ou use a forma inline `http_headers = { "x-openai-actor-authorization" = "local-image-extension" }` dentro de `[model_providers.codex]`). Não declare `[model_providers.codex.http_headers]` e `http_headers = { ... }` ao mesmo tempo no mesmo provedor, pois o TOML acusa chave duplicada.
 
 </Callout>
 
 ---
 
-## Preparação: mantenha o auth.json
+## Passo 2: Reiniciar completamente e iniciar uma nova conversa
 
-Essa skill lê a chave de `~/.codex/auth.json` (no Windows, `%USERPROFILE%\.codex\auth.json`). O [guia do Codex App](/pt/docs/tools/codex-app) atualizado agora coloca a chave em um cabeçalho de requisição no `config.toml` e não precisa mais do `auth.json`, mas, para usar essa skill, você precisa manter um, com a mesma chave:
-
-```json
-{
-  "OPENAI_API_KEY": "your sk- key generated in the console"
-}
-```
-
-Se você já criou o `auth.json` seguindo o guia antigo, basta deixá-lo como está.
-
----
-
-## Instalação: uma frase para o Codex
-
-Abra o Codex App e simplesmente diga:
-
-> Instale a skill em https://github.com/yc-duan/api-image — quero gerar imagens com a API padrão OpenAI image 2; veja as instruções de uso em https://github.com/yc-duan/api-image
-
-O Codex coloca o repositório em `~/.codex/skills/api-image` por conta própria (`%USERPROFILE%\.codex\skills\api-image` no Windows); depois disso, **reinicie o Codex App**.
-
-A instalação manual também funciona:
-
-```bash
-git clone https://github.com/yc-duan/api-image.git ~/.codex/skills/api-image
-```
-
----
-
-## Uso: também uma frase
-
-| O que você quer | Diga isto |
-|------|------|
-| Texto para imagem | Use o api-image para gerar uma foto cinematográfica 2048x1152: uma rua de Tóquio à noite sob chuva, reflexos de neon, estilo de fotografia realista |
-| Imagem para imagem | Usando a composição e a pose desta imagem como referência, gere uma ilustração em tons quentes — mantenha a pose do personagem, não copie o original |
-| Inpainting | Mude a caneca vermelha desta imagem para verde, mantendo a forma, a composição e a iluminação originais |
-| Opções explícitas | Use o api-image para gerar uma ilustração flat 1024x1024, quality low, duas imagens, salvas em ./public/cover.png |
-
-Os padrões são `gpt-image-2`, `2048x1152`, quality high, uma imagem; tamanho, qualidade, quantidade e caminho de saída podem todos ser alterados diretamente na conversa. A saída vai por padrão para o diretório de trabalho atual (`provider-image-<timestamp>.png`).
+1. **Encerre completamente** o Codex App / CLI e abra novamente (no macOS / Linux, execute `pkill -9 -f codex` se algum processo ficar em segundo plano)
+2. **Crie uma nova conversa (New Thread)** para que o Codex reconstrua o registro de ferramentas com `image_gen`
+3. Peça ao Codex em linguagem natural para gerar uma imagem (conversas antigas não carregam a nova ferramenta)
 
 ---
 
 ## Observações
 
-- **Para a LMU AI, basta manter o `auth.json`**: a skill lê o `auth.json` (chave) e o `config.toml` (endpoint), correspondendo aos endpoints completos `https://api.lmuai.com/v1/images/generations` e `/v1/images/edits`
-- `model_not_found` / 403: o grupo da sua chave não inclui o modelo de imagem — verifique "Modelos disponíveis" no console ou troque de grupo
-- O `gpt-image-2` não suporta fundos transparentes; o upstream pode normalizar os tamanhos solicitados, então confie na saída real
+- **Skill antiga não é mais necessária**: se você instalou `api-image` antes, pode apagar `~/.codex/skills/api-image`
+- **Modelo e grupo**: use um modelo compatível com imagens (como `gpt-5.6-sol`) e um grupo de chave que permita geração de imagens
+- **Autenticação**: `requires_openai_auth = false` apenas ativa a extensão local de imagem para provedores personalizados, sem desativar a autenticação por chave API
+- **Chamadas diretas via API**: para chamar a API de imagens via código, veja [API de Imagens GPT](/pt/docs/api/gpt-image)

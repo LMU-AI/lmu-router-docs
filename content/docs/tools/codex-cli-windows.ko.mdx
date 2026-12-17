@@ -146,7 +146,7 @@ Authorization = "Bearer your sk- key generated in the console"
 
 - 마지막 줄의 "콘솔에서 생성한 sk- 키"를 본인의 `sk-` 키로 바꾸고, **`Bearer`와 키 사이에 공백 한 칸을 유지**하세요. 예: `Authorization = "Bearer sk-xxxx"`
 - `[model_providers.codex.http_headers]` 섹션은 파일의 **맨 마지막**에 두고, 그 뒤에 다른 설정을 넣지 마세요
-- 최신 Codex 버전에서는 `auth.json`이 더 이상 필요하지 않습니다. 예전 가이드대로 만들어 두었다면 그대로 둬도 무해하며, 삭제해도 됩니다([Codex App 이미지 생성 스킬](/ko/docs/tools/codex-api-image)을 사용한다면 그대로 두세요)
+- 최신 Codex 버전에서는 `auth.json`이 더 이상 필요하지 않습니다. 예전 가이드대로 만들어 두었다면 그대로 둬도 문제없고, 삭제해도 됩니다. 네이티브 이미지 생성 설정은 [Codex 네이티브 이미지 생성 설정](/ko/docs/tools/codex-api-image)을 참고하세요
 - 기존 설정의 `[model_providers.codex]` 섹션에 `requires_openai_auth = true`가 있다면 그 줄만 삭제하세요
 
 </Callout>
