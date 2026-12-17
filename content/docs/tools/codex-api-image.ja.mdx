@@ -1,86 +1,78 @@
 ---
-title: Codex App 画像生成（api-image スキル）
-description: Codex App にコミュニティ製 api-image スキルをインストールして、API モードでの画像生成を復活させましょう。LMU AI なら auth.json を残しておくだけで、自然な言葉で指示するだけでテキストから画像生成、画像から画像生成、インペイントが使えます。
-ogDescription: "最もシンプルな Codex App 画像生成ガイド：Codex に https://github.com/yc-duan/api-image のスキルをインストールするよう伝え、OpenAI image 2 標準 API で画像を生成します。LMU AI なら auth.json をそのまま残しておくだけです。"
+title: Codex ネイティブ画像生成設定
+seoTitle: "Codex ネイティブ画像生成：config.toml に 3 行追加して有効化"
+description: サードパーティ製スキルは不要。config.toml に 3 行追加して再起動し新しいスレッドを開くだけで、Codex App / CLI の組み込み画像生成を有効にできます。
+ogDescription: "Codex API モードのネイティブ画像生成設定：config.toml に image_generation = true、requires_openai_auth = false、x-openai-actor-authorization を追加して完全再起動し、新規スレッドを開きます。"
 keywords:
-  - Codex App 画像生成
-  - api-image
-  - Codex スキル
   - Codex 画像生成
-  - gpt-image-2
-  - Codex 画像編集
-  - Codex インペイント
+  - Codex ネイティブ画像生成
+  - Codex App 画像生成
+  - Codex image_generation
+  - local-image-extension
+  - x-openai-actor-authorization
+  - requires_openai_auth
+  - gpt-5.6-sol 画像生成
 alternateNames:
-  - Codex App 画像生成スキル
-  - api-image のインストール
+  - Codex 組み込み画像生成
+  - Codex config.toml 画像生成
 faq:
-  - q: api-image とは何ですか？
-    a: "コミュニティが管理するサードパーティ製の Codex スキル（MIT ライセンス）です。API モードの Codex App には imagegen が内蔵されていませんが、このスキルを入れると、自分で設定した OpenAI 互換の画像エンドポイント（LMU AI の gpt-image-2）経由で画像を生成できるようになります。"
-  - q: どうやってインストールしますか？
-    a: "Codex App を開いて、こう伝えるだけです：https://github.com/yc-duan/api-image のスキルをインストールして。OpenAI image 2 標準 API で画像を生成したい。使い方は https://github.com/yc-duan/api-image を見て。Codex が自分でインストールしてくれます。その後 Codex App を再起動してください。リポジトリを `~/.codex/skills/api-image` に手動で clone してもかまいません。"
-  - q: ベース URL と API キーを別々に入力する必要がありますか？
-    a: 別々に入力する必要はありません。実行時に `~/.codex/auth.json` から `OPENAI_API_KEY` を読み取り、`config.toml` からプロバイダーの `base_url` を読み取ります。更新後のガイドでは Codex のキーを `config.toml` のリクエストヘッダーに置くようになりましたが、このスキルは `auth.json` しか読まないため、同じ `sk-` キーを入れた `auth.json` を残しておいてください。
-  - q: 画像生成が model_not_found または 403 で失敗します
-    a: キーのグループが `gpt-image-2` を提供していません。コンソールの「利用可能なモデル」でグループのモデル一覧を確認するか、画像生成が有効なグループに切り替えてください。
-  - q: 生成した画像はどこに保存されますか？
-    a: デフォルトでは Codex の現在の作業ディレクトリに、`provider-image-20260920-153000.png` のような名前で保存されます。別の場所に保存したい場合は、会話の中でパスを指定してください。
+  - q: サードパーティ製の api-image スキルをインストールする必要はありますか？
+    a: いいえ。コミュニティスキルを使う旧手順は不要になりました。config.toml に 3 行追加するだけで Codex 組み込みの image_gen ツールが有効になります。以前インストールした場合は ~/.codex/skills/api-image を削除して問題ありません。
+  - q: config.toml を変更しても画像生成ツールが使えないと表示されます
+    a: Codex を完全に終了して再起動し（macOS / Linux でプロセスが残る場合は pkill -9 -f codex）、必ず新しいスレッド（New Thread）を開いてください。既存スレッドではツール一覧が再読み込みされません。
+  - q: requires_openai_auth = false にすると認証されなくなりますか？
+    a: いいえ。公式アカウントのログイン経路を必須にせずローカル画像拡張を有効化するための設定であり、config.toml の Authorization ヘッダー（または auth.json のキー）は引き続き送信されます。
+  - q: グループ非対応や画像生成失敗のエラーが出ます
+    a: 画像生成に対応したモデル（gpt-5.6-sol など）を使用しているか、API キーのグループで画像生成が許可されているか確認してください。
 ---
 
-[api-image](https://github.com/yc-duan/api-image) はコミュニティ製のスキル（MIT ライセンス）です。API モードの Codex App には imagegen が内蔵されていませんが、このスキルをインストールすると、自分で設定した OpenAI 互換の画像エンドポイント経由で画像を生成できるようになります。`~/.codex` にあるキーとエンドポイントをそのまま使うので、会話で一言伝えるだけで済みます。
+新しいバージョンの Codex（Desktop / CLI）は組み込みのクライアント側画像生成に対応しており、**サードパーティ製の `api-image` スキルは不要です**。`config.toml` に 3 行追加して完全再起動し、新しいスレッドを開くだけで利用できます。
 
-<Callout type="warn" title="サードパーティのコミュニティスキル">
+---
 
-このスキルはあなたのマシン上で動作し、`~/.codex/auth.json` からキーを読み取り、プロンプトと参照画像をプロバイダーへ送信します。インストールする前に、その点に納得できるか確認してください。作者もプロバイダーごとに互換性が異なると述べているため、実際のエラーメッセージを判断の基準にしてください。
+## ステップ 1：`config.toml` を編集する
+
+設定ファイルを開きます：
+
+- **macOS / Linux**：`~/.codex/config.toml`
+- **Windows**：`%USERPROFILE%\.codex\config.toml`
+
+既存の設定を保ったまま、以下の **3 行** を追加・変更します：
+
+```toml
+[features]
+image_generation = true
+
+[model_providers.codex]
+name = "codex"
+base_url = "https://api.lmuai.com"
+wire_api = "responses"
+requires_openai_auth = false
+
+[model_providers.codex.http_headers]
+Authorization = "Bearer コンソールで作成した sk- キー"
+"x-openai-actor-authorization" = "local-image-extension"
+```
+
+<Callout type="info" title="auth.json 認証を使い続けている場合">
+
+`Authorization` 行を省き、`"x-openai-actor-authorization" = "local-image-extension"` のみを残してください（または `[model_providers.codex]` 直下に `http_headers = { "x-openai-actor-authorization" = "local-image-extension" }` とインライン記述）。同じ provider 内で `[model_providers.codex.http_headers]` とインライン `http_headers = { ... }` を併用すると TOML の重複キーエラーになるため注意してください。
 
 </Callout>
 
 ---
 
-## 準備：auth.json を残しておく
+## ステップ 2：完全再起動して新規スレッドを開く
 
-このスキルは `~/.codex/auth.json`（Windows では `%USERPROFILE%\.codex\auth.json`）からキーを読み取ります。更新後の [Codex App ガイド](/ja/docs/tools/codex-app) ではキーを `config.toml` のリクエストヘッダーに置くようになり、`auth.json` は不要になりましたが、このスキルを使うには同じキーを入れた `auth.json` を残しておく必要があります：
-
-```json
-{
-  "OPENAI_API_KEY": "your sk- key generated in the console"
-}
-```
-
-以前のガイドで `auth.json` を作成済みなら、そのままにしておけば大丈夫です。
-
----
-
-## インストール：Codex に一言伝えるだけ
-
-Codex App を開いて、こう伝えるだけです：
-
-> https://github.com/yc-duan/api-image のスキルをインストールして。OpenAI image 2 標準 API で画像を生成したい。使い方は https://github.com/yc-duan/api-image を見て
-
-Codex が自分でリポジトリを `~/.codex/skills/api-image`（Windows では `%USERPROFILE%\.codex\skills\api-image`）に配置します。その後、**Codex App を再起動**してください。
-
-手動インストールでも動作します：
-
-```bash
-git clone https://github.com/yc-duan/api-image.git ~/.codex/skills/api-image
-```
-
----
-
-## 使い方：こちらも一言だけ
-
-| やりたいこと | こう伝える |
-|------|------|
-| テキストから画像生成 | api-image を使って 2048x1152 の映画的な写真を生成して：雨の夜の東京の街、ネオンの反射、リアルな写真スタイル |
-| 画像から画像生成 | この画像の構図とポーズを参考に、温かみのあるイラストを生成して。被写体のポーズは保ち、元画像をそのまま複製しないで |
-| インペイント | この画像の赤いカップを緑に変えて。元の形、構図、ライティングは保って |
-| オプションを明示 | api-image を使って 1024x1024 のフラットイラストを生成して。quality は low、2 枚、./public/cover.png に保存 |
-
-デフォルトは `gpt-image-2`、`2048x1152`、quality high、1 枚です。サイズ、品質、枚数、出力先はすべて会話の中で変更できます。出力はデフォルトで現在の作業ディレクトリに保存されます（`provider-image-<timestamp>.png`）。
+1. Codex App / CLI を**完全に終了**して再起動します（macOS / Linux でバックグラウンドプロセスが残る場合は `pkill -9 -f codex` を実行）
+2. **新しいスレッド（New Thread）を作成**し、クライアントに組み込み `image_gen` ツールを再登録させます
+3. 通常の会話で画像生成を依頼すればそのまま生成・表示されます（既存スレッドでは新ツールが反映されません）
 
 ---
 
 ## 注意事項
 
-- **LMU AI では `auth.json` を残しておくだけ**：このスキルは `auth.json`（キー）と `config.toml`（エンドポイント）を読み取り、完全なエンドポイントは `https://api.lmuai.com/v1/images/generations` と `/v1/images/edits` になります
-- `model_not_found` / 403：キーのグループに画像モデルが含まれていません。コンソールの「利用可能なモデル」を確認するか、グループを切り替えてください
-- `gpt-image-2` は透過背景に対応していません。また上流でリクエストしたサイズが正規化される場合があるため、実際の出力を基準にしてください
+- **旧スキルは不要**：以前のドキュメントで `api-image` を導入済みの場合、`~/.codex/skills/api-image` は削除して構いません
+- **モデルとグループ**：画像生成対応モデル（`gpt-5.6-sol` など）かつ画像生成が有効なキーグループを使用してください
+- **認証について**：`requires_openai_auth = false` はカスタムプロバイダーでローカル画像拡張を有効化するための設定であり、API キー認証は無効化されません
+- **コードから直接呼ぶ場合**：API 直接呼び出しは [GPT 画像生成 API](/ja/docs/api/gpt-image) を参照してください

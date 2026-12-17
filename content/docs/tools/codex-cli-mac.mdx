@@ -129,7 +129,7 @@ Authorization = "Bearer 这里填入后台生成的sk-开头的密钥"
 
 - 把最后一行的「这里填入后台生成的sk-开头的密钥」换成你的 `sk-` 密钥，**`Bearer` 和密钥之间保留一个空格**，例如 `Authorization = "Bearer sk-xxxx"`
 - `[model_providers.codex.http_headers]` 这一段要放在文件**最末尾**，后面不要再接其它配置项
-- 新版 Codex 不再需要 `auth.json`。以前按旧教程建过的，留着不影响，也可以删掉（用 [Codex App 生图 Skill](./codex-api-image) 的话请保留）
+- 新版 Codex 不再需要 `auth.json`。以前按旧教程建过的，留着不影响，也可以删掉。需要开启原生生图见 [Codex 原生生图配置](./codex-api-image)
 - 旧配置里 `[model_providers.codex]` 段的 `requires_openai_auth = true` 这一行删掉即可
 
 </Callout>

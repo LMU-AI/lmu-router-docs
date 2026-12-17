@@ -146,7 +146,7 @@ Authorization = "Bearer your sk- key generated in the console"
 
 - 最終行の「コンソールで生成した sk- キー」をご自身の `sk-` キーに置き換えてください。**`Bearer` とキーの間にはスペースを 1 つ入れたままにします**。例：`Authorization = "Bearer sk-xxxx"`
 - `[model_providers.codex.http_headers]` セクションはファイルの **最後** に置き、そのあとに他の設定を書かないでください
-- 新しいバージョンの Codex では `auth.json` は不要になりました。古いガイドに従って作成済みの場合、そのまま残しても問題ありませんし、削除しても構いません（[Codex App の画像生成スキル](/ja/docs/tools/codex-api-image)を使う場合は残してください）
+- 新しいバージョンの Codex では `auth.json` は不要です。旧ガイドに従って作成済みの場合、そのまま残しても問題ありませんし、削除しても構いません。ネイティブ画像生成の設定は [Codex ネイティブ画像生成設定](/ja/docs/tools/codex-api-image) を参照してください
 - 古い設定の `[model_providers.codex]` セクションに `requires_openai_auth = true` がある場合は、その行を削除してください
 
 </Callout>
