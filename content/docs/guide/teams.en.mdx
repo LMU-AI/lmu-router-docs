@@ -36,6 +36,20 @@ faq:
 
 Access it from the left sidebar under **Teams** ([https://api.lmuai.com/teams](https://api.lmuai.com/teams)).
 
+## Video Walkthrough (2m 30s)
+
+A complete console walkthrough covering Personal vs Teams selection, creating a team, funding, inviting members, 3-layer spending limits, member Team Keys, monthly reconciliation, and offboarding *(Chinese narration with on-screen console walkthrough)*:
+
+<video
+  controls
+  preload="metadata"
+  playsInline
+  poster="/images/guide/teams-video-poster.png"
+  className="w-full rounded-xl border border-fd-border shadow-sm"
+>
+  <source src="/videos/teams-tutorial.mp4" type="video/mp4" />
+</video>
+
 ---
 
 ## 1. How to choose: Personal vs Teams vs Enterprise
@@ -137,7 +151,7 @@ All budgets and quotas reset on calendar day, calendar week (Monday start), and 
 
 ### Step 5: Monitor usage & reconcile monthly
 
-Open **Usage** (defaults to the last 30 days) to filter by **member, key, model, or date**, and review **Wallet & Ledger** for transfers:
+Open **Usage** (defaults to the last 30 days; supports Today / 7d / 30d / 90d) to group by **member, key, model, or day** and **export CSV**, and review **Wallet & Ledger** for transfers:
 
 > **Monthly reconciliation formula** (Asia/Shanghai calendar month):  
 > Ending Team Balance = Starting Balance + Transfers In − Transfers Back ± Platform Adjustments − Actual Spend (cross-month frozen or unsettled async tasks are listed separately).
@@ -153,7 +167,7 @@ Open **Usage** (defaults to the last 30 days) to filter by **member, key, model,
 
 ### 2. Create & use Team Keys
 
-1. In the team workspace, open **API Keys** → **Create Key** (when self-creation is enabled)
+1. In the team workspace, open **API Keys** → **New Team Key** (when self-creation is enabled)
 2. Name the key, pick a **standard pay-as-you-go group**, and optionally configure spending limits, expiration, IP allow/deny lists, or model allowlists
 3. Copy your `sk-` key and paste it into any supported client ([Claude Code](/en/docs/tools/claude-code), [Codex](/en/docs/tools/codex-cli-mac), [Gemini CLI](/en/docs/tools/gemini-cli), etc.)
 
