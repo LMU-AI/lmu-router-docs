@@ -1,0 +1,216 @@
+---
+title: Colaboração em Teams
+seoTitle: "Guia do LMU AI Teams: Faturamento compartilhado, cotas de membros e chaves de equipe"
+description: "Guia completo do LMU AI Teams — faturamento corporativo centralizado, chaves de API individuais por membro, limites de gastos em 3 camadas, permissões por função e conciliação mensal sem afetar contas pessoais."
+ogDescription: "Saiba como escolher e usar o LMU AI Teams: comparação Pessoal vs. Teams, permissões de Proprietário/Administrador/Membro, criação de equipe, limites de recarga e devolução, convites, cotas em 3 camadas e troubleshooting."
+keywords:
+  - LMU AI Teams
+  - gerenciamento de equipe API de IA
+  - faturamento corporativo compartilhado de API
+  - cotas de gasto por membro da equipe
+  - limites de orçamento da equipe
+  - conta de faturamento da equipe
+  - api.lmuai.com/teams
+alternateNames:
+  - Guia do usuário do LMU AI Teams
+  - Documentação do workspace de equipe
+  - Gerenciamento de API multimembro
+faq:
+  - q: "Devo usar uma conta pessoal ou Teams?"
+    a: "Use uma conta pessoal para desenvolvimento individual, planos de assinatura pessoais ou quando quiser descontos de nível pessoal e comissões de indicação. Escolha o Teams quando uma empresa ou grupo de projeto precisar de financiamento centralizado, chaves de API individuais por membro, controles de orçamento por membro, conciliação mensal e revogação instantânea no desligamento."
+  - q: "Quem pode criar uma equipe? É necessário verificação empresarial?"
+    a: "Qualquer conta pessoal ativa pode criar uma equipe diretamente, sem verificação empresarial nem plano especial. Cada usuário pode ser proprietário de até 10 equipes (incluindo equipes desabilitadas, mas não dissolvidas)."
+  - q: "Como os fundos da equipe são adicionados, faturados e devolvidos?"
+    a: "Proprietários e Administradores transferem fundos do saldo pessoal para a equipe. Transferências bancárias corporativas são creditadas no saldo pessoal do responsável, com a emissão de nota/fatura tratada lá como de costume, e depois transferidas para a equipe (as transferências em si não geram pedidos nem faturas). Apenas o Proprietário atual pode devolver os fundos líquidos que ele transferiu enquanto atuava como Proprietário; fundos transferidos por Administradores permanecem na equipe e não podem ser devolvidos nem reembolsados pessoalmente."
+  - q: "As Chaves de Equipe podem vincular grupos de assinatura ou ser criadas como chaves universais?"
+    a: "Não. Atualmente, as Chaves de Equipe vinculam apenas grupos padrão pré-pagos (pay-as-you-go) — elas não podem vincular grupos de assinatura nem atuar como chaves universais. Os membros criam suas próprias chaves dentro do workspace da equipe, os gastos são descontados do saldo da equipe e as Chaves de Equipe não contam para os limites de chaves pessoais."
+  - q: "Entrar em uma equipe afeta minha conta pessoal?"
+    a: "Não. Contas pessoais e equipes são estritamente isoladas: seu saldo pessoal, assinaturas, chaves de API pessoais, descontos de nível e comissões de indicação nunca entram na equipe. Use o seletor de workspace na barra superior para alternar entre Pessoal e qualquer equipe a qualquer momento."
+  - q: "Como lidar com o desligamento de membros ou erros de cota 429?"
+    a: "Para desligar um membro, um Proprietário ou Administrador o remove na página Membros — todas as suas Chaves de Equipe são desabilitadas à força imediatamente, enquanto o histórico de uso é preservado. HTTP 429 TEAM_BUDGET_EXHAUSTED significa que o orçamento da equipe acabou (o Proprietário aumenta o valor); 429 TEAM_MEMBER_QUOTA_EXHAUSTED significa que a cota desse membro acabou (o Proprietário ou Administrador aumenta ou zera o período atual)."
+---
+
+**Teams** é o workspace de faturamento compartilhado da LMU AI criado para empresas e grupos de projetos:
+
+> **Em uma frase**: A organização financia a equipe de forma centralizada enquanto cada membro faz login e usa suas próprias Chaves de API de Equipe. As cobranças são descontadas do saldo da equipe com controles de gastos em 3 camadas (equipe / membro / chave) e conciliação mensal — totalmente isolados das contas pessoais.
+
+Acesse pela barra lateral esquerda em **Teams** ([https://api.lmuai.com/teams](https://api.lmuai.com/teams)).
+
+---
+
+## 1. Como escolher: Pessoal vs. Teams vs. Enterprise
+
+| Comparação | Conta Pessoal | Teams (esta página) | Teams + [Planos Enterprise](/pt/docs/enterprise) |
+|---|---|---|---|
+| **Ideal para** | Desenvolvedores individuais | Grupos de projeto com 2+ pessoas, times de engenharia, PMEs | Médias/grandes empresas, pagamentos via transferência corporativa, produção de alta concorrência |
+| **Financiamento e faturamento** | Saldo pessoal / assinaturas pessoais | Proprietário ou Administrador transfere saldo pessoal para a equipe (grupos pay-as-you-go) | Transferência corporativa + fatura no lado pessoal → transferência para a equipe, com preços negociados e grupos dedicados |
+| **Membros e chaves** | Usuário único; compartilhar chaves é difícil de rastrear | Cada membro faz login, cria suas próprias Chaves de Equipe, rastreamento de uso por membro | Mesmo workspace de equipe, além de limites maiores de concorrência / assentos via operações |
+| **Controles de gastos** | Limites por chave | **Limites em 3 camadas**: Orçamento da equipe + Cota do membro + Limite da chave | Limites em 3 camadas + tetos personalizados de RPM / concorrência da equipe |
+| **Benefícios pessoais** | Descontos de nível pessoal, assinaturas, comissões de indicação | Saldo pessoal, assinaturas, descontos e comissões permanecem **estritamente isolados** | O mesmo, além de contratos de aquisição, faturas com impostos e meta de disponibilidade de 99.5% |
+
+<Callout type="info" title="Contas pessoais e equipes nunca se misturam">
+
+Criar ou entrar em uma equipe nunca toca no seu **saldo pessoal, assinaturas, chaves de API pessoais, descontos de nível, multiplicadores exclusivos pessoais ou comissões de indicação**. Assim que você pertencer a pelo menos uma equipe, um **seletor de workspace** aparecerá na barra superior para alternar entre Pessoal e qualquer equipe com um clique.
+
+</Callout>
+
+---
+
+## 2. Conceitos principais e funções
+
+Quatro conceitos cobrem o funcionamento do Teams:
+
+- **Conta de faturamento da equipe**: Criada automaticamente por equipe apenas para manter o saldo da equipe, a concorrência da equipe e os preços negociados. Não é possível fazer login diretamente nela.
+- **Chave de Equipe**: Uma chave de API criada por um membro dentro do workspace da equipe. As cobranças são descontadas do saldo da equipe e ela nunca aparece nem conta para os limites de chaves de API pessoais.
+- **Limites em 3 camadas**: **Orçamento da equipe** limita o gasto total da equipe → **Cota do membro** limita todas as chaves de um membro → **Limite da chave** limita uma chave individual.
+- **Transferir para a equipe / Devolver saldo**: Proprietários e Administradores podem transferir fundos do saldo pessoal; **apenas o Proprietário** pode devolver fundos elegíveis para o próprio saldo pessoal.
+
+### Permissões por função
+
+Toda equipe tem **1 Proprietário**, opcionalmente **múltiplos Administradores** e **Membros**:
+
+| Ação | Proprietário | Administrador | Membro |
+|---|:---:|:---:|:---:|
+| Ver saldo da equipe, carteira e extrato | ✅ | ✅ | ❌ (apenas a própria cota restante) |
+| Transferir do saldo pessoal para a equipe | ✅ | ✅ | ❌ |
+| Devolver para o saldo pessoal | ✅ (até o teto reembolsável) | ❌ | ❌ |
+| Convidar Membros / revogar convites | ✅ | ✅ | ❌ |
+| Convidar Administradores / promover ou rebaixar Administradores | ✅ | ❌ | ❌ |
+| Definir ou zerar cotas de membros; pausar/retomar/remover membros | ✅ (todos os outros membros) | ✅ (apenas Membros) | ❌ |
+| Criar próprias Chaves de Equipe | ✅ | ✅ | Depende de "Permitir chaves criadas por membros" |
+| Copiar chave completa / rotacionar chave | Apenas próprias chaves | Apenas próprias chaves | Apenas próprias chaves |
+| Ver todas as chaves da equipe (mascaradas) e uso completo da equipe | ✅ | ✅ | ❌ (apenas as próprias) |
+| Editar / desabilitar / excluir chaves de terceiros | ✅ (todas) | ✅ (apenas Membros ativos) | ❌ |
+| Ajustar concorrência da equipe (dentro do teto de ops), perfil, opção de autocriação | ✅ | ✅ | ❌ |
+| Alterar orçamento da equipe, limite de membros, limite de chaves | ✅ | ❌ | ❌ |
+| Desabilitar equipe, transferir propriedade, dissolver equipe | ✅ | ❌ | ❌ |
+| Sair da equipe voluntariamente | Transferir propriedade primeiro | ✅ | ✅ |
+
+---
+
+## 3. Início rápido para Proprietários (5 passos)
+
+### Passo 1: Criar uma equipe
+
+Qualquer conta pessoal normal pode criar uma equipe (**sem verificação empresarial exigida**; até **10 equipes próprias** por usuário):
+
+1. Abra **Teams** na barra lateral (`https://api.lmuai.com/teams`)
+2. Clique em **Criar equipe**, informe um **Nome da equipe** (obrigatório, até 100 caracteres, não precisa ser único) e uma **Descrição** opcional (até 1,000 caracteres)
+3. O envio cria atomicamente a equipe e sua conta de faturamento com os padrões:
+   - Limite de membros: **20** (ajustável 1–10,000)
+   - Limite de chaves: **50** (ajustável 1–10,000)
+   - Concorrência da equipe: **50** (ajustável dentro do teto de ops, até 200)
+   - "Permitir chaves criadas por membros": **ATIVADO**; orçamento da equipe: **não definido**
+
+### Passo 2: Transferir fundos para a equipe
+
+Abra **Carteira e extrato** no workspace da equipe → clique em **Transferir para a equipe** para mover fundos do seu saldo pessoal imediatamente.
+
+- **Pagamentos via transferência corporativa**: Siga o processo existente para que a equipe de operações credite o saldo pessoal do responsável (e emita as faturas lá) e, em seguida, transfira para a equipe.
+
+### Passo 3: Convidar membros
+
+Abra **Membros e convites** → **Convidar membro**. Nenhum tipo de convite envia e-mail automaticamente — copie e compartilhe o link gerado com seu colega:
+
+- **Convite por link**: Ideal para onboarding em massa ou usuários que entram via WeChat / DingTalk / LinuxDo / OIDC sem um e-mail real vinculado. Padrão de **5 usos** (máx. **1,000**).
+- **Convite direcionado por e-mail**: **1 uso**, correspondido sem diferenciar maiúsculas de minúsculas ao e-mail da conta. Além de compartilhar o link, o destinatário também o vê em **Minhas equipes → Convites pendentes** após entrar com esse e-mail.
+
+> Os convites expiram em **7 dias** por padrão (configurável de **1–720 horas**), com até **50** convites pendentes por equipe. **Convites não consomem assentos até serem aceitos.**
+
+### Passo 4: Configurar limites em 3 camadas
+
+Todos os orçamentos e cotas são redefinidos por dia calendário, semana calendário (início na segunda-feira) e mês calendário no horário de **Asia/Shanghai**, **somados entre os dois sites**:
+
+| Camada | Escopo | Período | Configurado por |
+|---|---|---|---|
+| **Orçamento da equipe** | Gasto combinado de todos os membros | Dia / semana / mês calendário | Proprietário (Configurações) |
+| **Cota do membro** | Todas as Chaves de Equipe mantidas por um membro | Dia / semana / mês calendário | Proprietário, Administrador (Membros) |
+| **Limite da chave** | Chave de API única | Total / 5h / 1d / 7d / 30d / mês calendário | Titular, Proprietário, Administrador |
+
+<Callout type="info" title="Como funcionam as cotas">
+
+- Definir orçamentos ou cotas de membros **não reserva nem deduz fundos** do saldo da equipe; a soma das cotas dos membros pode exceder o saldo da equipe.
+- As verificações ocorrem na admissão da requisição enquanto o custo final é liquidado na conclusão, portanto requisições concorrentes podem ultrapassar ligeiramente o limite.
+- Se um membro atingir o limite, um Proprietário ou Administrador pode clicar em **Zerar cota** para zerar o uso do período atual sem alterar o total do orçamento da equipe.
+
+</Callout>
+
+### Passo 5: Monitorar o uso e conciliar mensalmente
+
+Abra **Uso** (por padrão exibe os últimos 30 dias) para filtrar por **membro, chave, modelo ou data**, e confira **Carteira e extrato** para ver as transferências:
+
+> **Fórmula de conciliação mensal** (mês calendário Asia/Shanghai):  
+> Saldo final da equipe = Saldo inicial + Transferências recebidas − Devoluções ± Ajustes da plataforma − Gasto real (tarefas assíncronas congeladas ou não liquidadas entre meses são listadas separadamente).
+
+---
+
+## 4. Como os membros usam uma equipe
+
+### 1. Aceitar convite e alternar workspaces
+
+- Abra o link de convite (`/team/invite/...`), revise o nome da equipe e a função, faça login ou cadastre-se e confirme. Para convites direcionados por e-mail, você também pode aceitar em **Minhas equipes → Convites pendentes**.
+- Use o **seletor de workspace** na barra superior para alternar entre **Pessoal** e sua equipe. Dentro de um workspace de equipe, a barra superior mostra sua **cota restante**.
+
+### 2. Criar e usar Chaves de Equipe
+
+1. No workspace da equipe, abra **Chaves de API** → **Criar chave** (quando a autocriação estiver habilitada)
+2. Nomeie a chave, escolha um **grupo padrão pay-as-you-go** e, opcionalmente, configure limites de gasto, expiração, listas de IPs permitidos/bloqueados ou listas de modelos permitidos
+3. Copie sua chave `sk-` e cole em qualquer cliente compatível ([Claude Code](/pt/docs/tools/claude-code), [Codex](/pt/docs/tools/codex-cli-mac), [Gemini CLI](/pt/docs/tools/gemini-cli), etc.)
+
+<Callout type="warn" title="4 regras principais para Chaves de Equipe">
+
+- **Somente grupos pay-as-you-go**: Chaves de Equipe não podem vincular grupos de assinatura nem ser criadas como chaves universais.
+- **Autocriadas e privadas**: Chaves não podem ser criadas em nome de outro usuário. Somente o titular pode copiar o valor completo da chave ou **rotacioná-la** (invalidando imediatamente a chave antiga); Proprietários e Administradores veem apenas valores mascarados das chaves de terceiros.
+- **Separadas das chaves pessoais**: Chaves de Equipe não aparecem na sua página pessoal de Chaves de API nem contam para o seu limite pessoal de chaves.
+- **Estúdios web**: Estúdios web de imagem/vídeo no console continuam debitando do saldo pessoal, não do saldo da equipe.
+
+</Callout>
+
+---
+
+## 5. Regras de financiamento, preços e ciclo de vida
+
+### 1. Teto de devolução e transferências de Administradores
+
+- **Somente o Proprietário pode devolver fundos**, e apenas para seu próprio saldo pessoal.
+- **Fundos transferidos por Administradores permanecem na equipe** — não contam para o teto reembolsável do Proprietário e não podem ser reembolsados pessoalmente.
+- **Devolução máxima** = `min(saldo disponível da equipe, transferências líquidas do Proprietário atual feitas como Proprietário)`. Exemplo:
+
+| Evento em ordem | Saldo da equipe | Devolução máx. do Proprietário |
+|---|---:|---:|
+| Proprietário transfere 500 | 500 | 500 |
+| Administrador A transfere 300 | 800 | 500 |
+| Administrador B transfere 200 | 1,000 | 500 |
+| Equipe gasta 600 | 400 | 400 |
+
+### 2. Faturamento, reembolsos, valor de crescimento e indicações
+
+- **Faturas e reembolsos**: Faturas são emitidas apenas em recargas pessoais online ou créditos por transferência corporativa; transferências para a equipe não geram pedidos nem faturas. Reembolsos pessoais não podem exceder seu saldo pessoal atual (dinheiro já transferido para uma equipe não pode ser reembolsado diretamente).
+- **Preços**: Chamadas da equipe são cobradas pelos multiplicadores de grupo da conta de faturamento da equipe (preços empresariais negociados são configurados na conta de faturamento da equipe); **descontos de nível pessoal e multiplicadores exclusivos pessoais não se aplicam**.
+- **Valor de crescimento e indicações**: Transferir fundos para uma equipe deduz o valor transferido do valor de crescimento de nível pessoal do remetente e o restaura se o Proprietário devolver (transferências de Administradores não podem ser devolvidas, então o valor de crescimento não é restaurado). O gasto da equipe **não libera comissões de indicação**.
+
+### 3. Alterações de membros e ciclo de vida da equipe
+
+| Ação | Efeito imediato | Observações |
+|---|---|---|
+| **Pausar membro** | Mantém a participação, libera assento, **desabilita à força** todas as suas Chaves de Equipe | Retomar exige um assento livre; chaves desabilitadas não são restauradas automaticamente e devem ser recriadas |
+| **Remover / Sair** | Encerra a participação, libera assento, **desabilita à força** todas as Chaves de Equipe, preserva o histórico | Reingressar no mesmo período continua a contagem de cota existente do membro |
+| **Conta pessoal banida** | **Não** desabilita automaticamente as Chaves de Equipe | Proprietário ou Administrador deve pausar ou remover o membro na equipe |
+| **Desabilitar equipe** | Bloqueia todas as chamadas de Chaves de Equipe, novas chaves, convites e transferências de entrada; histórico e devolução pelo Proprietário continuam disponíveis | Equipes desabilitadas pelo Proprietário podem ser reabilitadas pelo Proprietário; equipes desabilitadas por operações exigem contato com o suporte |
+| **Transferir propriedade** | Novo Proprietário assume; Proprietário anterior torna-se Administrador (seus convites de Administrador não usados são anulados) | **Exige 2FA TOTP habilitado**; saldo zero não é obrigatório; transferências anteriores do antigo Proprietário deixam de contar para o teto reembolsável |
+| **Dissolver equipe** | Encerra todas as participações, desabilita todas as chaves, devolve o saldo restante ao Proprietário | **Exige 2FA TOTP habilitado**; dissolução por autoatendimento exige saldo restante ≤ teto reembolsável e zero tarefas assíncronas congeladas; **irreversível** |
+
+---
+
+## 6. Troubleshooting
+
+| Erro | Causa | Correção |
+|---|---|---|
+| `429 TEAM_BUDGET_EXHAUSTED` | Orçamento diário / semanal / mensal da equipe atingido | O Proprietário aumenta o orçamento da equipe em Configurações ou aguarda o próximo período |
+| `429 TEAM_MEMBER_QUOTA_EXHAUSTED` | Cota diária / semanal / mensal do membro atingida | O Proprietário ou Administrador aumenta ou zera a cota desse membro na página Membros |
+| Saldo insuficiente | Saldo da equipe esgotado | Proprietário ou Administrador transfere fundos do saldo pessoal |
+| Usuário desabilitado | A equipe está desabilitada | Reabilite em Configurações (se desabilitada pelo Proprietário) ou contate o suporte (se desabilitada por operações) |
+| Chave desabilitada (`401` / erro de desabilitada) | Membro foi pausado/removido/saiu, ou chave foi desabilitada/rotacionada | Após retomar o membro, crie uma nova Chave de Equipe no workspace da equipe |
+| Limite de concorrência / RPM `429` | Teto compartilhado de concorrência ou RPM da equipe atingido | Proprietário ou Administrador aumenta a concorrência da equipe dentro do limite de ops, ou contate operações |
+
+Para códigos de status HTTP gerais consulte [Códigos de erro](/pt/docs/guide/errors); para contratos corporativos e preços negociados consulte [Planos Enterprise](/pt/docs/enterprise).

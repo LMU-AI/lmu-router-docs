@@ -1,0 +1,216 @@
+---
+title: Teams Collaboration
+seoTitle: "LMU AI Teams Guide: Shared Billing, Member Quotas & Team Keys"
+description: Complete guide to LMU AI Teams — centralized corporate billing, individual member team API keys, 3-layer spending limits, role permissions, and monthly reconciliation without affecting personal accounts.
+ogDescription: "Learn how to choose and use LMU AI Teams: Personal vs Teams comparison, Owner/Admin/Member permissions, creating a team, funding & transfer-back limits, invites, 3-layer quotas, and troubleshooting."
+keywords:
+  - LMU AI Teams
+  - AI API team management
+  - shared enterprise API billing
+  - team member spending quotas
+  - team budget limits
+  - team billing account
+  - api.lmuai.com/teams
+alternateNames:
+  - LMU AI Teams User Guide
+  - Team Workspace Documentation
+  - Multi-member API Management
+faq:
+  - q: Should I use a personal account or Teams?
+    a: "Use a personal account for solo development, personal subscription plans, or when you want personal tier discounts and referral commissions. Choose Teams when a company or project group needs centralized funding, individual API keys per member, per-member budget controls, monthly reconciliation, and instant offboarding revocation."
+  - q: Who can create a team? Is business verification required?
+    a: "Any active personal account can create a team directly with no business verification or special plan required. Each user can own up to 10 teams (including disabled but undissolved teams)."
+  - q: How are team funds added, invoiced, and transferred back?
+    a: "Owners and Admins transfer funds from their personal balance into the team. Corporate bank transfers are credited to the responsible person's personal balance with invoicing handled there as usual, then transferred into the team (transfers themselves do not generate orders or invoices). Only the current Owner can transfer back net funds they transferred in while acting as Owner; funds transferred by Admins stay in the team and cannot be transferred back or personally refunded."
+  - q: Can Team Keys bind subscription groups or be created as universal keys?
+    a: "No. Team Keys currently bind standard pay-as-you-go groups only — they cannot bind subscription groups or act as universal keys. Members create their own keys inside the team workspace, spending is deducted from the team balance, and Team Keys do not count toward personal key limits."
+  - q: Does joining a team affect my personal account?
+    a: "No. Personal accounts and teams are strictly isolated: your personal balance, subscriptions, personal API keys, tier discounts, and referral commissions never enter the team. Use the top-bar workspace switcher to move between Personal and any team anytime."
+  - q: How do I handle offboarding or 429 quota errors?
+    a: "To offboard a member, an Owner or Admin removes them on the Members page — all their Team Keys are force-disabled immediately while usage history is preserved. HTTP 429 TEAM_BUDGET_EXHAUSTED means the team budget is spent (Owner raises it); 429 TEAM_MEMBER_QUOTA_EXHAUSTED means that member's quota is spent (Owner or Admin raises or resets the current period)."
+---
+
+**Teams** is LMU AI's shared billing workspace built for companies and project groups:
+
+> **In one sentence**: The organization funds the team centrally while each member signs in and uses their own Team API Keys. Charges deduct from the team balance with 3-layer spending controls (team / member / key) and monthly reconciliation — completely isolated from personal accounts.
+
+Access it from the left sidebar under **Teams** ([https://api.lmuai.com/teams](https://api.lmuai.com/teams)).
+
+---
+
+## 1. How to choose: Personal vs Teams vs Enterprise
+
+| Comparison | Personal Account | Teams (this page) | Teams + [Enterprise Plans](/en/docs/enterprise) |
+|---|---|---|---|
+| **Best for** | Solo developers | 2+ person project groups, engineering teams, SMBs | Mid/large companies, corporate wire payments, high-concurrency production |
+| **Funding & billing** | Personal balance / personal subscriptions | Owner or Admin transfers personal balance into the team (pay-as-you-go groups) | Corporate transfer + invoice on personal side → transfer into team, with negotiated pricing & dedicated groups |
+| **Members & keys** | Single user; sharing keys is hard to track | Each member signs in, creates own Team Keys, per-member usage tracking | Same team workspace, plus higher concurrency / seat limits via operations |
+| **Spending controls** | Per-key limits | **3-layer limits**: Team budget + Member quota + Key limit | 3-layer limits + custom team RPM / concurrency caps |
+| **Personal perks** | Personal tier discounts, subscriptions, referral commissions | Personal balance, subscriptions, discounts & commissions stay **strictly isolated** | Same, plus procurement contracts, VAT invoices & 99.5% availability target |
+
+<Callout type="info" title="Personal accounts and teams never mix">
+
+Creating or joining a team never touches your **personal balance, subscriptions, personal API keys, tier discounts, personal exclusive multipliers, or referral commissions**. Once you belong to at least one team, a **workspace switcher** appears in the top bar so you can switch between Personal and any team with one click.
+
+</Callout>
+
+---
+
+## 2. Core concepts & roles
+
+Four concepts cover how Teams works:
+
+- **Team billing account**: Created automatically per team solely to hold the team balance, team concurrency, and negotiated pricing. It cannot be logged into directly.
+- **Team Key**: An API key created by a member inside the team workspace. Charges deduct from the team balance, and it never appears on or counts against personal API keys.
+- **3-layer limits**: **Team budget** caps total team spend → **Member quota** caps all keys held by one member → **Key limit** caps an individual key.
+- **Transfer in / Transfer back**: Owners and Admins can transfer funds in from their personal balance; **only the Owner** can transfer eligible funds back to their own personal balance.
+
+### Role permissions
+
+Every team has **1 Owner**, optional **multiple Admins**, and **Members**:
+
+| Action | Owner | Admin | Member |
+|---|:---:|:---:|:---:|
+| View team balance, wallet & ledger | ✅ | ✅ | ❌ (own remaining quota only) |
+| Transfer in from personal balance | ✅ | ✅ | ❌ |
+| Transfer back to personal balance | ✅ (up to refundable cap) | ❌ | ❌ |
+| Invite Members / revoke invites | ✅ | ✅ | ❌ |
+| Invite Admins / promote or demote Admins | ✅ | ❌ | ❌ |
+| Set or reset member quotas; pause/resume/remove members | ✅ (all other members) | ✅ (Members only) | ❌ |
+| Create own Team Keys | ✅ | ✅ | Depends on "Allow member self-created keys" |
+| Copy full key / rotate key | Own keys only | Own keys only | Own keys only |
+| View all team keys (masked) & full team usage | ✅ | ✅ | ❌ (own only) |
+| Edit / disable / delete others' keys | ✅ (all) | ✅ (active Members only) | ❌ |
+| Adjust team concurrency (within ops cap), profile, self-create switch | ✅ | ✅ | ❌ |
+| Change team budget, member cap, key cap | ✅ | ❌ | ❌ |
+| Disable team, transfer ownership, dissolve team | ✅ | ❌ | ❌ |
+| Leave team voluntarily | Transfer ownership first | ✅ | ✅ |
+
+---
+
+## 3. Quick start for Owners (5 steps)
+
+### Step 1: Create a team
+
+Any normal personal account can create a team (**no business verification required**; up to **10 owned teams** per user):
+
+1. Open **Teams** in the sidebar (`https://api.lmuai.com/teams`)
+2. Click **Create Team**, enter a **Team Name** (required, up to 100 chars, not required to be unique) and optional **Description** (up to 1,000 chars)
+3. Submission atomically creates the team and its billing account with defaults:
+   - Member cap: **20** (adjustable 1–10,000)
+   - Key cap: **50** (adjustable 1–10,000)
+   - Team concurrency: **50** (adjustable within ops ceiling, up to 200)
+   - "Allow member self-created keys": **ON**; team budget: **unset**
+
+### Step 2: Transfer funds in
+
+Open **Wallet & Ledger** in the team workspace → click **Transfer In** to move funds from your personal balance immediately.
+
+- **Corporate wire payments**: Follow the existing process to have operations credit the responsible person's personal balance (and issue invoices there), then transfer into the team.
+
+### Step 3: Invite members
+
+Open **Members & Invites** → **Invite Member**. Neither invite type sends email automatically — copy and share the generated link with your teammate:
+
+- **Link invite**: Best for bulk onboarding or users who sign in via WeChat / DingTalk / LinuxDo / OIDC without a real bound email. Default **5 uses** (max **1,000**).
+- **Email-targeted invite**: **1 use**, matched case-insensitively to the account email. Besides sharing the link, the recipient also sees it under **My Teams → Pending Invites** after signing in with that email.
+
+> Invites expire in **7 days** by default (configurable **1–720 hours**), with up to **50** pending invites per team. **Invites do not consume seats until accepted.**
+
+### Step 4: Configure 3-layer limits
+
+All budgets and quotas reset on calendar day, calendar week (Monday start), and calendar month in **Asia/Shanghai** time, **summed across both sites**:
+
+| Layer | Scope | Period | Configured by |
+|---|---|---|---|
+| **Team budget** | Combined spend of all members | Calendar day / week / month | Owner (Settings) |
+| **Member quota** | All Team Keys held by one member | Calendar day / week / month | Owner, Admin (Members) |
+| **Key limit** | Single API Key | Total / 5h / 1d / 7d / 30d / calendar month | Holder, Owner, Admin |
+
+<Callout type="info" title="How quotas work">
+
+- Setting budgets or member quotas **does not reserve or deduct funds** from the team balance; the sum of member quotas may exceed the team balance.
+- Checks run at request admission while final cost settles upon completion, so concurrent requests can slightly exceed the cap.
+- If a member hits their cap, an Owner or Admin can click **Reset Quota** to zero out their current-period usage without changing the team budget total.
+
+</Callout>
+
+### Step 5: Monitor usage & reconcile monthly
+
+Open **Usage** (defaults to the last 30 days) to filter by **member, key, model, or date**, and review **Wallet & Ledger** for transfers:
+
+> **Monthly reconciliation formula** (Asia/Shanghai calendar month):  
+> Ending Team Balance = Starting Balance + Transfers In − Transfers Back ± Platform Adjustments − Actual Spend (cross-month frozen or unsettled async tasks are listed separately).
+
+---
+
+## 4. How members use a team
+
+### 1. Accept invite & switch workspaces
+
+- Open the invite link (`/team/invite/...`), review the team name and role, sign in or sign up, and confirm. For email-targeted invites, you can also accept under **My Teams → Pending Invites**.
+- Use the top-bar **workspace switcher** to toggle between **Personal** and your team. Inside a team workspace, the top bar shows your **remaining quota**.
+
+### 2. Create & use Team Keys
+
+1. In the team workspace, open **API Keys** → **Create Key** (when self-creation is enabled)
+2. Name the key, pick a **standard pay-as-you-go group**, and optionally configure spending limits, expiration, IP allow/deny lists, or model allowlists
+3. Copy your `sk-` key and paste it into any supported client ([Claude Code](/en/docs/tools/claude-code), [Codex](/en/docs/tools/codex-cli-mac), [Gemini CLI](/en/docs/tools/gemini-cli), etc.)
+
+<Callout type="warn" title="4 key rules for Team Keys">
+
+- **Pay-as-you-go groups only**: Team Keys cannot bind subscription groups and cannot be created as universal keys.
+- **Self-created & private**: Keys cannot be created on behalf of another user. Only the holder can copy the full key value or **rotate** it (immediately invalidating the old key); Owners and Admins only see masked values for others' keys.
+- **Separate from personal keys**: Team Keys do not appear on your personal API Keys page or count toward your personal key cap.
+- **Web studios**: Web-based image/video studios in the console continue to draw from personal balance, not team balance.
+
+</Callout>
+
+---
+
+## 5. Funding, pricing & lifecycle rules
+
+### 1. Transfer-back cap & Admin transfers
+
+- **Only the Owner can transfer funds back**, and only to their own personal balance.
+- **Funds transferred in by Admins stay in the team** — they do not count toward the Owner's refundable cap and cannot be refunded personally.
+- **Max transfer-back** = `min(available team balance, current Owner's net transfers made as Owner)`. Example:
+
+| Event in order | Team balance | Owner max transfer-back |
+|---|---:|---:|
+| Owner transfers in 500 | 500 | 500 |
+| Admin A transfers in 300 | 800 | 500 |
+| Admin B transfers in 200 | 1,000 | 500 |
+| Team spends 600 | 400 | 400 |
+
+### 2. Invoicing, refunds, growth value & referrals
+
+- **Invoices & refunds**: Invoices are issued only on personal online top-ups or corporate wire credits; team transfers create neither orders nor invoices. Personal refunds cannot exceed your current personal balance (money already transferred into a team cannot be refunded directly).
+- **Pricing**: Team calls are billed at the team billing account's group multipliers (negotiated enterprise pricing is configured on the team billing account); **personal tier discounts and personal exclusive multipliers do not apply**.
+- **Growth value & referrals**: Transferring funds into a team deducts the transfer amount from the sender's personal tier growth value and restores it if the Owner transfers back (Admin transfers cannot be returned, so growth value is not restored). Team spending **does not release referral commissions**.
+
+### 3. Member changes & team lifecycle
+
+| Action | Immediate effect | Notes |
+|---|---|---|
+| **Pause member** | Keeps membership, frees seat, **force-disables** all their Team Keys | Resuming requires a free seat; disabled keys do not auto-restore and must be recreated |
+| **Remove / Leave** | Ends membership, frees seat, **force-disables** all Team Keys, preserves history | Re-joining within the same period continues the member's existing quota count |
+| **Personal account banned** | Does **not** automatically disable their Team Keys | Owner or Admin must pause or remove the member in the team |
+| **Disable team** | Blocks all Team Key calls, new keys, invites, and transfers-in; history & Owner transfer-back stay available | Owner-disabled teams can be re-enabled by the Owner; ops-disabled teams require contacting support |
+| **Transfer ownership** | New Owner takes over; previous Owner becomes Admin (their unused Admin invites void) | **Requires TOTP 2FA enabled**; zero balance not required; old Owner's prior transfers no longer count toward refundable cap |
+| **Dissolve team** | Ends all memberships, disables all keys, returns remaining balance to Owner | **Requires TOTP 2FA enabled**; self-service dissolve requires remaining balance ≤ refundable cap and zero frozen async tasks; **irreversible** |
+
+---
+
+## 6. Troubleshooting
+
+| Error | Cause | Fix |
+|---|---|---|
+| `429 TEAM_BUDGET_EXHAUSTED` | Team daily / weekly / monthly budget reached | Owner raises the team budget in Settings or waits for the next period |
+| `429 TEAM_MEMBER_QUOTA_EXHAUSTED` | Member's daily / weekly / monthly quota reached | Owner or Admin raises or resets that member's quota on the Members page |
+| Insufficient balance | Team balance depleted | Owner or Admin transfers funds in from personal balance |
+| User disabled | Team is disabled | Re-enable in Settings (if Owner-disabled) or contact support (if ops-disabled) |
+| Key disabled (`401` / disabled error) | Member was paused/removed/left, or key was disabled/rotated | After resuming the member, create a new Team Key in the team workspace |
+| `429` concurrency / RPM limit | Shared team concurrency or team RPM cap reached | Owner or Admin raises team concurrency within ops limit, or contact operations |
+
+For general HTTP status codes see [Error Codes](/en/docs/guide/errors); for corporate contracts and negotiated pricing see [Enterprise Plans](/en/docs/enterprise).
