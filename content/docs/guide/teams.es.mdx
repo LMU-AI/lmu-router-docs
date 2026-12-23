@@ -1,0 +1,230 @@
+---
+title: Colaboración en Teams
+seoTitle: "Guía de LMU AI Teams: Facturación compartida, cuotas de miembros y claves de equipo"
+description: "Guía completa de LMU AI Teams — facturación corporativa centralizada, claves de API individuales por miembro, límites de gasto en 3 capas, permisos por rol y conciliación mensual sin afectar las cuentas personales."
+ogDescription: "Aprende a elegir y usar LMU AI Teams: comparación Personal vs. Teams, permisos de Propietario/Administrador/Miembro, creación de un equipo, límites de recarga y devolución, invitaciones, cuotas de 3 capas y solución de problemas."
+keywords:
+  - LMU AI Teams
+  - gestión de equipos API de IA
+  - facturación API empresarial compartida
+  - cuotas de gasto por miembro de equipo
+  - límites de presupuesto de equipo
+  - cuenta de facturación de equipo
+  - api.lmuai.com/teams
+alternateNames:
+  - Guía de usuario de LMU AI Teams
+  - Documentación del espacio de trabajo de equipo
+  - Gestión de API multimembro
+faq:
+  - q: "¿Debo usar una cuenta personal o Teams?"
+    a: "Usa una cuenta personal para desarrollo individual, planes de suscripción personales o cuando quieras aprovechar descuentos de nivel personal y comisiones por referidos. Elige Teams cuando una empresa o grupo de proyecto necesite financiamiento centralizado, claves de API individuales por miembro, controles de presupuesto por miembro, conciliación mensual y revocación inmediata al desvincular a un miembro."
+  - q: "¿Quién puede crear un equipo? ¿Se requiere verificación empresarial?"
+    a: "Cualquier cuenta personal activa puede crear un equipo directamente, sin verificación empresarial ni plan especial. Cada usuario puede ser propietario de hasta 10 equipos (incluidos los equipos deshabilitados pero no disueltos)."
+  - q: "¿Cómo se agregan, facturan y devuelven los fondos del equipo?"
+    a: "Los Propietarios y Administradores transfieren fondos desde su saldo personal hacia el equipo. Las transferencias bancarias corporativas se acreditan en el saldo personal de la persona responsable con la facturación gestionada allí como de costumbre y luego se transfieren al equipo (las transferencias en sí no generan pedidos ni facturas). Solo el Propietario actual puede devolver los fondos netos que haya transferido mientras actuaba como Propietario; los fondos transferidos por Administradores permanecen en el equipo y no pueden devolverse ni reembolsarse personalmente."
+  - q: "¿Pueden las Claves de Equipo vincular grupos de suscripción o crearse como claves universales?"
+    a: "No. Actualmente las Claves de Equipo solo vinculan grupos estándar de pago por uso: no pueden vincular grupos de suscripción ni actuar como claves universales. Los miembros crean sus propias claves dentro del espacio de trabajo del equipo, el gasto se descuenta del saldo del equipo y las Claves de Equipo no cuentan para los límites de claves personales."
+  - q: "¿Unirse a un equipo afecta mi cuenta personal?"
+    a: "No. Las cuentas personales y los equipos están estrictamente aislados: tu saldo personal, suscripciones, claves de API personales, descuentos de nivel y comisiones por referidos nunca entran al equipo. Usa el selector de espacio de trabajo en la barra superior para cambiar entre Personal y cualquier equipo en cualquier momento."
+  - q: "¿Cómo gestiono la desvinculación de miembros o los errores de cuota 429?"
+    a: "Para desvincular a un miembro, un Propietario o Administrador lo elimina en la página Miembros: todas sus Claves de Equipo se deshabilitan de inmediato mientras se conserva el historial de uso. HTTP 429 TEAM_BUDGET_EXHAUSTED significa que el presupuesto del equipo se agotó (el Propietario lo aumenta); 429 TEAM_MEMBER_QUOTA_EXHAUSTED significa que se agotó la cuota de ese miembro (el Propietario o Administrador la aumenta o restablece el período actual)."
+---
+
+**Teams** es el espacio de trabajo de facturación compartida de LMU AI diseñado para empresas y grupos de proyectos:
+
+> **En una frase**: La organización financia el equipo de forma centralizada mientras cada miembro inicia sesión y usa sus propias Claves de API de Equipo. Los cargos se descuentan del saldo del equipo con controles de gasto en 3 capas (equipo / miembro / clave) y conciliación mensual, completamente aislados de las cuentas personales.
+
+Accede desde la barra lateral izquierda en **Teams** ([https://api.lmuai.com/teams](https://api.lmuai.com/teams)).
+
+## Video tutorial (2 min 30 s)
+
+Recorrido completo por la consola real: elección entre cuenta personal y Teams, creación del equipo y transferencia de saldo, invitaciones, límites en 3 capas, claves de equipo y conciliación mensual *(narración en chino con demostración en pantalla)*:
+
+<video
+  controls
+  preload="metadata"
+  playsInline
+  poster="/images/guide/teams-video-poster.png"
+  className="w-full rounded-xl border border-fd-border shadow-sm"
+>
+  <source src="/videos/teams-tutorial.mp4" type="video/mp4" />
+</video>
+
+---
+
+## 1. Cómo elegir: Personal vs. Teams vs. Enterprise
+
+| Comparación | Cuenta Personal | Teams (esta página) | Teams + [Planes Enterprise](/es/docs/enterprise) |
+|---|---|---|---|
+| **Ideal para** | Desarrolladores individuales | Grupos de proyecto de 2+ personas, equipos de ingeniería, pymes | Empresas medianas/grandes, transferencias bancarias corporativas, producción de alta concurrencia |
+| **Financiamiento y facturación** | Saldo personal / suscripciones personales | El Propietario o Administrador transfiere saldo personal al equipo (grupos de pago por uso) | Transferencia corporativa + factura en el lado personal → transferencia al equipo, con tarifas negociadas y grupos dedicados |
+| **Miembros y claves** | Usuario único; compartir claves es difícil de rastrear | Cada miembro inicia sesión, crea sus propias Claves de Equipo, seguimiento de uso por miembro | Mismo espacio de trabajo de equipo, además de mayores límites de concurrencia / asientos mediante operaciones |
+| **Controles de gasto** | Límites por clave | **Límites en 3 capas**: Presupuesto del equipo + Cuota del miembro + Límite de clave | Límites en 3 capas + topes personalizados de RPM / concurrencia del equipo |
+| **Beneficios personales** | Descuentos de nivel personal, suscripciones, comisiones por referidos | El saldo personal, suscripciones, descuentos y comisiones permanecen **estrictamente aislados** | Igual, además de contratos de adquisición, facturas con IVA y objetivo de disponibilidad del 99.5% |
+
+<Callout type="info" title="Las cuentas personales y los equipos nunca se mezclan">
+
+Crear o unirse a un equipo nunca afecta tu **saldo personal, suscripciones, claves de API personales, descuentos de nivel, multiplicadores exclusivos personales ni comisiones por referidos**. Una vez que pertenezcas al menos a un equipo, aparecerá un **selector de espacio de trabajo** en la barra superior para cambiar entre Personal y cualquier equipo con un clic.
+
+</Callout>
+
+---
+
+## 2. Conceptos clave y roles
+
+Cuatro conceptos explican cómo funciona Teams:
+
+- **Cuenta de facturación del equipo**: Se crea automáticamente por cada equipo únicamente para alojar el saldo del equipo, la concurrencia del equipo y las tarifas negociadas. No se puede iniciar sesión directamente en ella.
+- **Clave de Equipo**: Una clave de API creada por un miembro dentro del espacio de trabajo del equipo. Los cargos se descuentan del saldo del equipo y nunca aparece ni cuenta contra las claves de API personales.
+- **Límites en 3 capas**: **Presupuesto del equipo** limita el gasto total del equipo → **Cuota del miembro** limita todas las claves de un miembro → **Límite de clave** limita una clave individual.
+- **Transferir al equipo / Devolver saldo**: Los Propietarios y Administradores pueden transferir fondos desde su saldo personal; **solo el Propietario** puede devolver fondos elegibles a su propio saldo personal.
+
+### Permisos por rol
+
+Cada equipo tiene **1 Propietario**, opcionalmente **múltiples Administradores** y **Miembros**:
+
+| Acción | Propietario | Administrador | Miembro |
+|---|:---:|:---:|:---:|
+| Ver saldo del equipo, billetera y libro mayor | ✅ | ✅ | ❌ (solo su cuota restante) |
+| Transferir fondos desde el saldo personal | ✅ | ✅ | ❌ |
+| Devolver fondos al saldo personal | ✅ (hasta el tope reembolsable) | ❌ | ❌ |
+| Invitar Miembros / revocar invitaciones | ✅ | ✅ | ❌ |
+| Invitar Administradores / promover o degradar Administradores | ✅ | ❌ | ❌ |
+| Definir o restablecer cuotas de miembros; pausar/reanudar/eliminar miembros | ✅ (todos los demás miembros) | ✅ (solo Miembros) | ❌ |
+| Crear Claves de Equipo propias | ✅ | ✅ | Depende de "Permitir claves creadas por miembros" |
+| Copiar clave completa / rotar clave | Solo claves propias | Solo claves propias | Solo claves propias |
+| Ver todas las claves del equipo (enmascaradas) y uso completo del equipo | ✅ | ✅ | ❌ (solo las propias) |
+| Editar / deshabilitar / eliminar claves de otros | ✅ (todas) | ✅ (solo Miembros activos) | ❌ |
+| Ajustar concurrencia del equipo (dentro del tope de ops), perfil e interruptor de autocreación | ✅ | ✅ | ❌ |
+| Cambiar presupuesto del equipo, límite de miembros y límite de claves | ✅ | ❌ | ❌ |
+| Deshabilitar equipo, transferir propiedad, disolver equipo | ✅ | ❌ | ❌ |
+| Abandonar el equipo voluntariamente | Transferir la propiedad primero | ✅ | ✅ |
+
+---
+
+## 3. Inicio rápido para Propietarios (5 pasos)
+
+### Paso 1: Crear un equipo
+
+Cualquier cuenta personal normal puede crear un equipo (**no requiere verificación empresarial**; hasta **10 equipos propios** por usuario):
+
+1. Abre **Teams** en la barra lateral (`https://api.lmuai.com/teams`)
+2. Haz clic en **Crear equipo**, ingresa un **Nombre del equipo** (obligatorio, hasta 100 caracteres, no necesita ser único) y una **Descripción** opcional (hasta 1,000 caracteres)
+3. Al enviar se crea de forma atómica el equipo y su cuenta de facturación con valores predeterminados:
+   - Límite de miembros: **20** (ajustable 1–10,000)
+   - Límite de claves: **50** (ajustable 1–10,000)
+   - Concurrencia del equipo: **50** (ajustable dentro del techo de operaciones, hasta 200)
+   - "Permitir claves creadas por miembros": **ACTIVADO**; presupuesto del equipo: **sin definir**
+
+### Paso 2: Transferir fondos al equipo
+
+Abre **Billetera y libro mayor** en el espacio de trabajo del equipo → haz clic en **Transferir al equipo** para mover fondos desde tu saldo personal de inmediato.
+
+- **Pagos por transferencia corporativa**: Sigue el proceso habitual para que operaciones acredite el saldo personal de la persona responsable (y emita allí las facturas) y luego transfiérelo al equipo.
+
+### Paso 3: Invitar miembros
+
+Abre **Miembros e invitaciones** → **Invitar miembro**. Ningún tipo de invitación envía correos automáticamente: copia y comparte el enlace generado con tu compañero:
+
+- **Invitación por enlace**: Ideal para incorporaciones masivas o usuarios que inician sesión mediante WeChat / DingTalk / LinuxDo / OIDC sin un correo electrónico real vinculado. Por defecto **5 usos** (máx. **1,000**).
+- **Invitación dirigida por correo**: **1 uso**, emparejada sin distinguir mayúsculas/minúsculas con el correo de la cuenta. Además de compartir el enlace, el destinatario también la verá en **Mis equipos → Invitaciones pendientes** tras iniciar sesión con ese correo.
+
+> Las invitaciones vencen en **7 días** por defecto (configurable **1–720 horas**), con hasta **50** invitaciones pendientes por equipo. **Las invitaciones no consumen asientos hasta que son aceptadas.**
+
+### Paso 4: Configurar límites en 3 capas
+
+Todos los presupuestos y cuotas se restablecen por día natural, semana natural (inicio el lunes) y mes natural en horario **Asia/Shanghai**, **sumados entre ambos sitios**:
+
+| Capa | Alcance | Período | Configurado por |
+|---|---|---|---|
+| **Presupuesto del equipo** | Gasto combinado de todos los miembros | Día / semana / mes natural | Propietario (Configuración) |
+| **Cuota del miembro** | Todas las Claves de Equipo de un miembro | Día / semana / mes natural | Propietario, Administrador (Miembros) |
+| **Límite de clave** | Una sola Clave de API | Total / 5h / 1d / 7d / 30d / mes natural | Titular, Propietario, Administrador |
+
+<Callout type="info" title="Cómo funcionan las cuotas">
+
+- Configurar presupuestos o cuotas de miembros **no reserva ni descuenta fondos** del saldo del equipo; la suma de las cuotas de los miembros puede superar el saldo del equipo.
+- Las verificaciones se ejecutan al admitir la solicitud mientras que el costo final se liquida al completarse, por lo que las solicitudes concurrentes pueden exceder ligeramente el límite.
+- Si un miembro alcanza su límite, un Propietario o Administrador puede hacer clic en **Restablecer cuota** para poner en cero su uso del período actual sin cambiar el total del presupuesto del equipo.
+
+</Callout>
+
+### Paso 5: Monitorear el uso y conciliar mensualmente
+
+Abre **Uso** (por defecto muestra los últimos 30 días) para filtrar por **miembro, clave, modelo o fecha**, y revisa **Billetera y libro mayor** para ver las transferencias:
+
+> **Fórmula de conciliación mensual** (mes natural de Asia/Shanghai):  
+> Saldo final del equipo = Saldo inicial + Transferencias al equipo − Devoluciones ± Ajustes de la plataforma − Gasto real (las tareas asíncronas congeladas o sin liquidar entre meses se listan por separado).
+
+---
+
+## 4. Cómo usan un equipo los miembros
+
+### 1. Aceptar la invitación y cambiar de espacio de trabajo
+
+- Abre el enlace de invitación (`/team/invite/...`), revisa el nombre del equipo y el rol, inicia sesión o regístrate y confirma. Para invitaciones dirigidas por correo, también puedes aceptar desde **Mis equipos → Invitaciones pendientes**.
+- Usa el **selector de espacio de trabajo** de la barra superior para alternar entre **Personal** y tu equipo. Dentro de un espacio de trabajo de equipo, la barra superior muestra tu **cuota restante**.
+
+### 2. Crear y usar Claves de Equipo
+
+1. En el espacio de trabajo del equipo, abre **Claves de API** → **Crear clave** (cuando la autocreación está habilitada)
+2. Asigna un nombre a la clave, elige un **grupo estándar de pago por uso** y opcionalmente configura límites de gasto, vencimiento, listas de IP permitidas/denegadas o listas de modelos permitidos
+3. Copia tu clave `sk-` y pégala en cualquier cliente compatible ([Claude Code](/es/docs/tools/claude-code), [Codex](/es/docs/tools/codex-cli-mac), [Gemini CLI](/es/docs/tools/gemini-cli), etc.)
+
+<Callout type="warn" title="4 reglas clave para las Claves de Equipo">
+
+- **Solo grupos de pago por uso**: Las Claves de Equipo no pueden vincular grupos de suscripción ni crearse como claves universales.
+- **Autocreadas y privadas**: No se pueden crear claves en nombre de otro usuario. Solo el titular puede copiar el valor completo de la clave o **rotarla** (invalidando de inmediato la clave anterior); los Propietarios y Administradores solo ven valores enmascarados para las claves de otros.
+- **Separadas de las claves personales**: Las Claves de Equipo no aparecen en tu página personal de Claves de API ni cuentan para tu límite personal de claves.
+- **Estudios web**: Los estudios web de imagen/video en la consola siguen consumiendo saldo personal, no saldo del equipo.
+
+</Callout>
+
+---
+
+## 5. Reglas de financiamiento, precios y ciclo de vida
+
+### 1. Tope de devolución y transferencias de Administradores
+
+- **Solo el Propietario puede devolver fondos**, y únicamente a su propio saldo personal.
+- **Los fondos transferidos por Administradores permanecen en el equipo** — no cuentan para el tope reembolsable del Propietario y no pueden reembolsarse personalmente.
+- **Devolución máxima** = `min(saldo disponible del equipo, transferencias netas del Propietario actual realizadas como Propietario)`. Ejemplo:
+
+| Evento en orden | Saldo del equipo | Devolución máx. del Propietario |
+|---|---:|---:|
+| El Propietario transfiere 500 | 500 | 500 |
+| El Administrador A transfiere 300 | 800 | 500 |
+| El Administrador B transfiere 200 | 1,000 | 500 |
+| El equipo gasta 600 | 400 | 400 |
+
+### 2. Facturación, reembolsos, valor de crecimiento y referidos
+
+- **Facturas y reembolsos**: Las facturas se emiten únicamente sobre recargas personales en línea o abonos por transferencia corporativa; las transferencias al equipo no generan pedidos ni facturas. Los reembolsos personales no pueden exceder tu saldo personal actual (el dinero ya transferido a un equipo no se puede reembolsar directamente).
+- **Precios**: Las llamadas del equipo se cobran según los multiplicadores de grupo de la cuenta de facturación del equipo (los precios empresariales negociados se configuran en dicha cuenta de facturación); **no se aplican descuentos de nivel personal ni multiplicadores exclusivos personales**.
+- **Valor de crecimiento y referidos**: Transferir fondos a un equipo descuenta el monto transferido del valor de crecimiento de nivel personal del remitente y lo restaura si el Propietario lo devuelve (las transferencias de Administradores no se pueden devolver, por lo que el valor de crecimiento no se restaura). El gasto del equipo **no libera comisiones por referidos**.
+
+### 3. Cambios de miembros y ciclo de vida del equipo
+
+| Acción | Efecto inmediato | Notas |
+|---|---|---|
+| **Pausar miembro** | Mantiene la membresía, libera asiento, **deshabilita forzosamente** todas sus Claves de Equipo | Reanudar requiere un asiento libre; las claves deshabilitadas no se restauran automáticamente y deben volver a crearse |
+| **Eliminar / Salir** | Finaliza la membresía, libera asiento, **deshabilita forzosamente** todas las Claves de Equipo, conserva el historial | Volver a unirse dentro del mismo período continúa el conteo de cuota existente del miembro |
+| **Cuenta personal suspendida** | **No** deshabilita automáticamente sus Claves de Equipo | El Propietario o Administrador debe pausar o eliminar al miembro en el equipo |
+| **Deshabilitar equipo** | Bloquea todas las llamadas de Claves de Equipo, nuevas claves, invitaciones y transferencias entrantes; el historial y la devolución del Propietario siguen disponibles | Los equipos deshabilitados por el Propietario pueden ser reactivados por el Propietario; los deshabilitados por operaciones requieren contactar a soporte |
+| **Transferir propiedad** | El nuevo Propietario asume el cargo; el Propietario anterior pasa a Administrador (sus invitaciones de Administrador sin usar quedan anuladas) | **Requiere 2FA TOTP habilitado**; no requiere saldo cero; las transferencias previas del antiguo Propietario dejan de contar para el tope reembolsable |
+| **Disolver equipo** | Finaliza todas las membresías, deshabilita todas las claves, devuelve el saldo restante al Propietario | **Requiere 2FA TOTP habilitado**; la disolución autoservicio requiere saldo restante ≤ tope reembolsable y cero tareas asíncronas congeladas; **irreversible** |
+
+---
+
+## 6. Solución de problemas
+
+| Error | Causa | Solución |
+|---|---|---|
+| `429 TEAM_BUDGET_EXHAUSTED` | Se alcanzó el presupuesto diario / semanal / mensual del equipo | El Propietario aumenta el presupuesto del equipo en Configuración o espera al siguiente período |
+| `429 TEAM_MEMBER_QUOTA_EXHAUSTED` | Se alcanzó la cuota diaria / semanal / mensual del miembro | El Propietario o Administrador aumenta o restablece la cuota de ese miembro en la página Miembros |
+| Saldo insuficiente | Saldo del equipo agotado | El Propietario o Administrador transfiere fondos desde el saldo personal |
+| Usuario deshabilitado | El equipo está deshabilitado | Reactiva en Configuración (si lo deshabilitó el Propietario) o contacta a soporte (si lo deshabilitó operaciones) |
+| Clave deshabilitada (`401` / error de clave deshabilitada) | El miembro fue pausado/eliminado/salió, o la clave fue deshabilitada/rotada | Tras reanudar al miembro, crea una nueva Clave de Equipo en el espacio de trabajo del equipo |
+| Límite de concurrencia / RPM `429` | Se alcanzó el tope compartido de concurrencia o RPM del equipo | El Propietario o Administrador aumenta la concurrencia del equipo dentro del límite de operaciones, o contacta a operaciones |
+
+Para códigos de estado HTTP generales consulta [Códigos de error](/es/docs/guide/errors); para contratos corporativos y tarifas negociadas consulta [Planes Enterprise](/es/docs/enterprise).

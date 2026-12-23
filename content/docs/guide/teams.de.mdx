@@ -1,0 +1,230 @@
+---
+title: "Teams-Zusammenarbeit"
+seoTitle: "LMU AI Teams-Leitfaden: Gemeinsame Abrechnung, Mitgliederkontingente & Team-Schlüssel"
+description: "Vollständiger Leitfaden zu LMU AI Teams — zentrale Unternehmensabrechnung, individuelle Team-API-Schlüssel pro Mitglied, 3-stufige Ausgabenlimits, Rollenberechtigungen und monatlicher Abgleich ohne Auswirkung auf persönliche Konten."
+ogDescription: "Erfahre, wie du LMU AI Teams auswählst und nutzt: Vergleich Privat vs. Teams, Owner-/Admin-/Member-Berechtigungen, Team erstellen, Einzahlungs- & Rückübertragungslimits, Einladungen, 3-stufige Kontingente und Fehlerbehebung."
+keywords:
+  - LMU AI Teams
+  - AI API Team-Verwaltung
+  - gemeinsame Enterprise-API-Abrechnung
+  - Ausgabenkontingente für Teammitglieder
+  - Team-Budgetlimits
+  - Team-Abrechnungskonto
+  - api.lmuai.com/teams
+alternateNames:
+  - LMU AI Teams Benutzerhandbuch
+  - Team-Arbeitsbereich-Dokumentation
+  - Multi-Mitglieder-API-Verwaltung
+faq:
+  - q: "Sollte ich ein persönliches Konto oder Teams verwenden?"
+    a: "Nutze ein persönliches Konto für die Solo-Entwicklung, persönliche Abonnementpläne oder wenn du persönliche Stufenrabatte und Empfehlungsprovisionen möchtest. Wähle Teams, wenn ein Unternehmen oder eine Projektgruppe eine zentrale Finanzierung, individuelle API-Schlüssel pro Mitglied, Budgetkontrollen pro Mitglied, einen monatlichen Abgleich und eine sofortige Sperrung beim Offboarding benötigt."
+  - q: "Wer kann ein Team erstellen? Ist eine Unternehmensverifizierung erforderlich?"
+    a: "Jedes aktive persönliche Konto kann direkt ein Team erstellen, ohne dass eine Unternehmensverifizierung oder ein spezieller Plan erforderlich ist. Jeder Nutzer kann bis zu 10 eigene Teams besitzen (einschließlich deaktivierter, aber nicht aufgelöster Teams)."
+  - q: "Wie werden Teamgelder hinzugefügt, in Rechnung gestellt und zurückübertragen?"
+    a: "Owner und Admins übertragen Guthaben von ihrem persönlichen Guthaben in das Team. Unternehmensbanküberweisungen werden dem persönlichen Guthaben der verantwortlichen Person gutgeschrieben, wo auch die Rechnungsstellung wie gewohnt erfolgt, und anschließend in das Team übertragen (Übertragungen selbst erzeugen weder Bestellungen noch Rechnungen). Nur der aktuelle Owner kann Nettoguthaben zurückübertragen, das er während seiner Zeit als Owner eingezahlt hat; von Admins eingezahlte Beträge verbleiben im Team und können nicht zurückübertragen oder persönlich erstattet werden."
+  - q: "Können Team-Schlüssel an Abonnementgruppen gebunden oder als universelle Schlüssel erstellt werden?"
+    a: "Nein. Team-Schlüssel lassen sich derzeit nur an reguläre Pay-as-you-go-Gruppen binden — sie können keine Abonnementgruppen binden und nicht als universelle Schlüssel fungieren. Mitglieder erstellen ihre eigenen Schlüssel im Team-Arbeitsbereich, Ausgaben werden vom Teamguthaben abgezogen, und Team-Schlüssel zählen nicht auf persönliche Schlüssellimits."
+  - q: "Beeinflusst der Beitritt zu einem Team mein persönliches Konto?"
+    a: "Nein. Persönliche Konten und Teams sind strikt getrennt: Dein persönliches Guthaben, deine Abonnements, persönlichen API-Schlüssel, Stufenrabatte und Empfehlungsprovisionen gelangen niemals in das Team. Über den Arbeitsbereichs-Umschalter in der oberen Leiste kannst du jederzeit zwischen Privat und jedem Team wechseln."
+  - q: "Wie gehe ich mit Offboarding oder 429-Kontingentfehlern um?"
+    a: "Um ein Mitglied zu entfernen (Offboarding), entfernt ein Owner oder Admin es auf der Seite „Mitglieder“ — alle seine Team-Schlüssel werden sofort zwangsdeaktiviert, während der Nutzungsverlauf erhalten bleibt. HTTP 429 TEAM_BUDGET_EXHAUSTED bedeutet, dass das Team-Budget aufgebraucht ist (der Owner erhöht es); 429 TEAM_MEMBER_QUOTA_EXHAUSTED bedeutet, dass das Kontingent dieses Mitglieds aufgebraucht ist (Owner oder Admin erhöht es oder setzt die aktuelle Periode zurück)."
+---
+
+**Teams** ist der gemeinsam genutzte Abrechnungs-Arbeitsbereich von LMU AI für Unternehmen und Projektgruppen:
+
+> **In einem Satz**: Die Organisation finanziert das Team zentral, während sich jedes Mitglied anmeldet und eigene Team-API-Schlüssel nutzt. Kosten werden vom Teamguthaben abgezogen – mit 3-stufigen Ausgabenkontrollen (Team / Mitglied / Schlüssel) und monatlichem Abgleich, vollständig getrennt von persönlichen Konten.
+
+Öffne den Bereich in der linken Seitenleiste unter **Teams** ([https://api.lmuai.com/teams](https://api.lmuai.com/teams)).
+
+## Video-Tutorial (2 Min. 30 Sek.)
+
+Ein kompletter Rundgang durch die Konsole: Auswahl zwischen Privatkonto und Teams, Team erstellen und Guthaben übertragen, Mitglieder einladen, 3-stufige Limits, Team-Schlüssel und monatlicher Abgleich *(chinesische Sprachausgabe mit Live-Konsolenansicht)*:
+
+<video
+  controls
+  preload="metadata"
+  playsInline
+  poster="/images/guide/teams-video-poster.png"
+  className="w-full rounded-xl border border-fd-border shadow-sm"
+>
+  <source src="/videos/teams-tutorial.mp4" type="video/mp4" />
+</video>
+
+---
+
+## 1. So wählst du aus: Privat vs. Teams vs. Enterprise
+
+| Vergleich | Persönliches Konto | Teams (diese Seite) | Teams + [Enterprise-Pläne](/de/docs/enterprise) |
+|---|---|---|---|
+| **Ideal für** | Solo-Entwickler | Projektgruppen ab 2+ Personen, Engineering-Teams, KMUs | Mittelständische/große Unternehmen, Firmenüberweisungen, Produktion mit hoher Nebenläufigkeit |
+| **Finanzierung & Abrechnung** | Persönliches Guthaben / persönliche Abonnements | Owner oder Admin überträgt persönliches Guthaben ins Team (Pay-as-you-go-Gruppen) | Firmenüberweisung + Rechnung auf persönlicher Seite → Übertragung ins Team, mit verhandelten Preisen & dedizierten Gruppen |
+| **Mitglieder & Schlüssel** | Einzelner Nutzer; geteilte Schlüssel sind schwer nachvollziehbar | Jedes Mitglied meldet sich an, erstellt eigene Team-Schlüssel, Nutzungsauswertung pro Mitglied | Gleicher Team-Arbeitsbereich, plus höhere Nebenläufigkeits-/Platzlimits über Operations |
+| **Ausgabenkontrollen** | Limits pro Schlüssel | **3-stufige Limits**: Team-Budget + Mitgliederkontingent + Schlüssellimit | 3-stufige Limits + individuelle Team-RPM- / Nebenläufigkeitsobergrenzen |
+| **Persönliche Vorteile** | Persönliche Stufenrabatte, Abonnements, Empfehlungsprovisionen | Persönliches Guthaben, Abonnements, Rabatte & Provisionen bleiben **strikt getrennt** | Ebenso, plus Beschaffungsverträge, MwSt.-Rechnungen & 99.5% Verfügbarkeitsziel |
+
+<Callout type="info" title="Persönliche Konten und Teams vermischen sich nie">
+
+Das Erstellen oder Beitreten zu einem Team berührt niemals dein **persönliches Guthaben, deine Abonnements, persönlichen API-Schlüssel, Stufenrabatte, persönlichen Exklusiv-Multiplikatoren oder Empfehlungsprovisionen**. Sobald du mindestens einem Team angehörst, erscheint ein **Arbeitsbereichs-Umschalter** in der oberen Leiste, mit dem du mit einem Klick zwischen Privat und jedem Team wechseln kannst.
+
+</Callout>
+
+---
+
+## 2. Kernkonzepte & Rollen
+
+Vier Konzepte erklären, wie Teams funktioniert:
+
+- **Team-Abrechnungskonto**: Wird für jedes Team automatisch erstellt, ausschließlich um das Teamguthaben, die Team-Nebenläufigkeit und verhandelte Preise zu verwalten. Eine direkte Anmeldung ist nicht möglich.
+- **Team-Schlüssel**: Ein API-Schlüssel, den ein Mitglied innerhalb des Team-Arbeitsbereichs erstellt. Kosten werden vom Teamguthaben abgezogen, und er erscheint niemals bei deinen persönlichen API-Schlüsseln noch zählt er zu deren Limit.
+- **3-stufige Limits**: **Team-Budget** begrenzt die Gesamtausgaben des Teams → **Mitgliederkontingent** begrenzt alle Schlüssel eines Mitglieds → **Schlüssellimit** begrenzt einen einzelnen Schlüssel.
+- **Einzahlen / Zurückübertragen**: Owner und Admins können Guthaben von ihrem persönlichen Guthaben ins Team übertragen; **nur der Owner** kann berechtigtes Guthaben auf sein eigenes persönliches Guthaben zurückübertragen.
+
+### Rollenberechtigungen
+
+Jedes Team hat **1 Owner**, optional **mehrere Admins** und **Mitglieder**:
+
+| Aktion | Owner | Admin | Mitglied |
+|---|:---:|:---:|:---:|
+| Teamguthaben, Wallet & Kontobuch einsehen | ✅ | ✅ | ❌ (nur eigenes Restkontingent) |
+| Vom persönlichen Guthaben einzahlen | ✅ | ✅ | ❌ |
+| Auf persönliches Guthaben zurückübertragen | ✅ (bis zur erstattungsfähigen Obergrenze) | ❌ | ❌ |
+| Mitglieder einladen / Einladungen widerrufen | ✅ | ✅ | ❌ |
+| Admins einladen / zu Admins befördern oder herabstufen | ✅ | ❌ | ❌ |
+| Mitgliederkontingente festlegen oder zurücksetzen; Mitglieder pausieren/fortsetzen/entfernen | ✅ (alle anderen Mitglieder) | ✅ (nur Mitglieder) | ❌ |
+| Eigene Team-Schlüssel erstellen | ✅ | ✅ | Abhängig von „Selbsterstellung von Schlüsseln durch Mitglieder erlauben“ |
+| Vollständigen Schlüssel kopieren / Schlüssel rotieren | Nur eigene Schlüssel | Nur eigene Schlüssel | Nur eigene Schlüssel |
+| Alle Team-Schlüssel (maskiert) & gesamte Teamnutzung ansehen | ✅ | ✅ | ❌ (nur eigene) |
+| Schlüssel anderer bearbeiten / deaktivieren / löschen | ✅ (alle) | ✅ (nur aktive Mitglieder) | ❌ |
+| Team-Nebenläufigkeit (innerhalb der Ops-Obergrenze), Profil, Selbsterstellungs-Schalter anpassen | ✅ | ✅ | ❌ |
+| Team-Budget, Mitglieder-Obergrenze, Schlüssel-Obergrenze ändern | ✅ | ❌ | ❌ |
+| Team deaktivieren, Eigentümerschaft übertragen, Team auflösen | ✅ | ❌ | ❌ |
+| Team freiwillig verlassen | Zuerst Eigentümerschaft übertragen | ✅ | ✅ |
+
+---
+
+## 3. Schnellstart für Owner (5 Schritte)
+
+### Schritt 1: Team erstellen
+
+Jedes reguläre persönliche Konto kann ein Team erstellen (**keine Unternehmensverifizierung erforderlich**; bis zu **10 eigene Teams** pro Nutzer):
+
+1. Öffne **Teams** in der Seitenleiste (`https://api.lmuai.com/teams`)
+2. Klicke auf **Team erstellen**, gib einen **Teamnamen** ein (Pflichtfeld, bis zu 100 Zeichen, muss nicht eindeutig sein) und optional eine **Beschreibung** (bis zu 1,000 Zeichen)
+3. Beim Absenden werden das Team und sein Abrechnungskonto atomar mit Standardwerten erstellt:
+   - Mitglieder-Obergrenze: **20** (anpassbar 1–10,000)
+   - Schlüssel-Obergrenze: **50** (anpassbar 1–10,000)
+   - Team-Nebenläufigkeit: **50** (anpassbar innerhalb der Ops-Obergrenze, bis zu 200)
+   - „Selbsterstellung von Schlüsseln durch Mitglieder erlauben“: **EIN**; Team-Budget: **nicht festgelegt**
+
+### Schritt 2: Guthaben übertragen
+
+Öffne **Wallet & Kontobuch** im Team-Arbeitsbereich → klicke auf **Einzahlen**, um sofort Guthaben von deinem persönlichen Guthaben zu übertragen.
+
+- **Firmenüberweisungen**: Folge dem bestehenden Prozess, damit Operations das Guthaben auf dem persönlichen Konto der verantwortlichen Person gutschreibt (und dort die Rechnungen ausstellt), und übertrage es dann in das Team.
+
+### Schritt 3: Mitglieder einladen
+
+Öffne **Mitglieder & Einladungen** → **Mitglied einladen**. Keiner der beiden Einladungstypen versendet automatisch E-Mails — kopiere den generierten Link und teile ihn mit deinem Teamkollegen:
+
+- **Link-Einladung**: Ideal für Masseneinladungen oder Nutzer, die sich über WeChat / DingTalk / LinuxDo / OIDC ohne hinterlegte echte E-Mail-Adresse anmelden. Standardmäßig **5 Nutzungen** (max. **1,000**).
+- **E-Mail-gezielte Einladung**: **1 Nutzung**, wird ohne Beachtung der Groß-/Kleinschreibung mit der Konto-E-Mail-Adresse abgeglichen. Neben dem Teilen des Links sieht der Empfänger die Einladung nach der Anmeldung mit dieser E-Mail-Adresse auch unter **Meine Teams → Ausstehende Einladungen**.
+
+> Einladungen laufen standardmäßig nach **7 Tagen** ab (konfigurierbar **1–720 Stunden**), bei bis zu **50** ausstehenden Einladungen pro Team. **Einladungen verbrauchen erst bei Annahme einen Platz.**
+
+### Schritt 4: 3-stufige Limits konfigurieren
+
+Alle Budgets und Kontingente werden nach Kalendertag, Kalenderwoche (Wochenbeginn Montag) und Kalendermonat in **Asia/Shanghai**-Zeit zurückgesetzt, **summiert über beide Standorte**:
+
+| Stufe | Geltungsbereich | Zeitraum | Konfiguriert von |
+|---|---|---|---|
+| **Team-Budget** | Kombinierte Ausgaben aller Mitglieder | Kalendertag / -woche / -monat | Owner (Einstellungen) |
+| **Mitgliederkontingent** | Alle Team-Schlüssel eines Mitglieds | Kalendertag / -woche / -monat | Owner, Admin (Mitglieder) |
+| **Schlüssellimit** | Einzelner API-Schlüssel | Gesamt / 5h / 1d / 7d / 30d / Kalendermonat | Inhaber, Owner, Admin |
+
+<Callout type="info" title="So funktionieren Kontingente">
+
+- Das Festlegen von Budgets oder Mitgliederkontingenten **reserviert oder bucht kein Guthaben** vom Teamguthaben ab; die Summe der Mitgliederkontingente darf das Teamguthaben übersteigen.
+- Prüfungen finden bei Anfrageannahme statt, während die endgültige Abrechnung bei Abschluss erfolgt – parallele Anfragen können das Limit daher geringfügig überschreiten.
+- Wenn ein Mitglied sein Limit erreicht, kann ein Owner oder Admin auf **Kontingent zurücksetzen** klicken, um die Nutzung der aktuellen Periode auf null zu setzen, ohne das gesamte Team-Budget zu verändern.
+
+</Callout>
+
+### Schritt 5: Nutzung überwachen & monatlich abgleichen
+
+Öffne **Nutzung** (zeigt standardmäßig die letzten 30 Tage), um nach **Mitglied, Schlüssel, Modell oder Datum** zu filtern, und prüfe **Wallet & Kontobuch** für Übertragungen:
+
+> **Monatliche Abgleichformel** (Kalendermonat in Asia/Shanghai):  
+> Endsaldo des Teams = Anfangssaldo + Einzahlungen − Rückübertragungen ± Plattformanpassungen − tatsächliche Ausgaben (monatsübergreifende eingefrorene oder noch nicht abgerechnete asynchrone Aufgaben werden separat aufgeführt).
+
+---
+
+## 4. So nutzen Mitglieder ein Team
+
+### 1. Einladung annehmen & Arbeitsbereiche wechseln
+
+- Öffne den Einladungslink (`/team/invite/...`), prüfe Teamnamen und Rolle, melde dich an oder registriere dich und bestätige. Bei E-Mail-gezielten Einladungen kannst du auch unter **Meine Teams → Ausstehende Einladungen** annehmen.
+- Nutze den **Arbeitsbereichs-Umschalter** in der oberen Leiste, um zwischen **Privat** und deinem Team zu wechseln. Innerhalb eines Team-Arbeitsbereichs zeigt die obere Leiste dein **verbleibendes Kontingent** an.
+
+### 2. Team-Schlüssel erstellen & verwenden
+
+1. Öffne im Team-Arbeitsbereich **API-Schlüssel** → **Schlüssel erstellen** (sofern die Selbsterstellung aktiviert ist)
+2. Benenne den Schlüssel, wähle eine **reguläre Pay-as-you-go-Gruppe** und konfiguriere optional Ausgabenlimits, Ablaufdatum, IP-Zulassungs-/Sperrlisten oder Modell-Zulassungslisten
+3. Kopiere deinen `sk-`-Schlüssel und füge ihn in einen beliebigen unterstützten Client ein ([Claude Code](/de/docs/tools/claude-code), [Codex](/de/docs/tools/codex-cli-mac), [Gemini CLI](/de/docs/tools/gemini-cli) usw.)
+
+<Callout type="warn" title="4 wichtige Regeln für Team-Schlüssel">
+
+- **Nur Pay-as-you-go-Gruppen**: Team-Schlüssel können keine Abonnementgruppen binden und nicht als universelle Schlüssel erstellt werden.
+- **Selbst erstellt & privat**: Schlüssel können nicht stellvertretend für einen anderen Nutzer erstellt werden. Nur der Inhaber kann den vollständigen Schlüsselwert kopieren oder ihn **rotieren** (wodurch der alte Schlüssel sofort ungültig wird); Owner und Admins sehen bei Schlüsseln anderer nur maskierte Werte.
+- **Getrennt von persönlichen Schlüsseln**: Team-Schlüssel erscheinen nicht auf deiner persönlichen API-Schlüssel-Seite und zählen nicht auf dein persönliches Schlüssellimit.
+- **Web-Studios**: Webbasierte Bild-/Video-Studios in der Konsole belasten weiterhin das persönliche Guthaben, nicht das Teamguthaben.
+
+</Callout>
+
+---
+
+## 5. Regeln für Finanzierung, Preise & Lebenszyklus
+
+### 1. Rückübertragungsobergrenze & Admin-Übertragungen
+
+- **Nur der Owner kann Guthaben zurückübertragen**, und ausschließlich auf sein eigenes persönliches Guthaben.
+- **Von Admins eingezahlte Beträge verbleiben im Team** — sie zählen nicht zur erstattungsfähigen Obergrenze des Owners und können nicht persönlich erstattet werden.
+- **Maximale Rückübertragung** = `min(verfügbares Teamguthaben, Netto-Übertragungen des aktuellen Owners als Owner)`. Beispiel:
+
+| Ereignis in Reihenfolge | Teamguthaben | Max. Rückübertragung des Owners |
+|---|---:|---:|
+| Owner zahlt 500 ein | 500 | 500 |
+| Admin A zahlt 300 ein | 800 | 500 |
+| Admin B zahlt 200 ein | 1,000 | 500 |
+| Team gibt 600 aus | 400 | 400 |
+
+### 2. Rechnungsstellung, Erstattungen, Wachstumswert & Empfehlungen
+
+- **Rechnungen & Erstattungen**: Rechnungen werden nur bei persönlichen Online-Aufladungen oder Firmenüberweisungs-Gutschriften ausgestellt; Team-Übertragungen erzeugen weder Bestellungen noch Rechnungen. Persönliche Erstattungen können dein aktuelles persönliches Guthaben nicht übersteigen (bereits in ein Team übertragenes Geld kann nicht direkt erstattet werden).
+- **Preise**: Team-Aufrufe werden zu den Gruppen-Multiplikatoren des Team-Abrechnungskontos abgerechnet (verhandelte Enterprise-Preise werden am Team-Abrechnungskonto konfiguriert); **persönliche Stufenrabatte und persönliche Exklusiv-Multiplikatoren gelten nicht**.
+- **Wachstumswert & Empfehlungen**: Die Übertragung von Guthaben in ein Team zieht den übertragenen Betrag vom persönlichen Stufen-Wachstumswert des Absenders ab und stellt ihn wieder her, wenn der Owner zurücküberträgt (Admin-Übertragungen können nicht zurückgeführt werden, daher wird der Wachstumswert nicht wiederhergestellt). Team-Ausgaben **schütten keine Empfehlungsprovisionen aus**.
+
+### 3. Mitgliederänderungen & Team-Lebenszyklus
+
+| Aktion | Sofortige Auswirkung | Hinweise |
+|---|---|---|
+| **Mitglied pausieren** | Behält Mitgliedschaft bei, gibt Platz frei, **zwangsdeaktiviert** alle seine Team-Schlüssel | Fortsetzen erfordert einen freien Platz; deaktivierte Schlüssel werden nicht automatisch reaktiviert und müssen neu erstellt werden |
+| **Entfernen / Verlassen** | Beendet Mitgliedschaft, gibt Platz frei, **zwangsdeaktiviert** alle Team-Schlüssel, bewahrt Verlauf | Ein erneuter Beitritt innerhalb derselben Periode setzt den bestehenden Kontingentzähler des Mitglieds fort |
+| **Persönliches Konto gesperrt** | Deaktiviert die Team-Schlüssel **nicht** automatisch | Owner oder Admin muss das Mitglied im Team pausieren oder entfernen |
+| **Team deaktivieren** | Blockiert alle Team-Schlüssel-Aufrufe, neue Schlüssel, Einladungen und Einzahlungen; Verlauf & Owner-Rückübertragung bleiben verfügbar | Vom Owner deaktivierte Teams können vom Owner wieder aktiviert werden; von Operations deaktivierte Teams erfordern Kontakt zum Support |
+| **Eigentümerschaft übertragen** | Neuer Owner übernimmt; vorheriger Owner wird Admin (dessen ungenutzte Admin-Einladungen verfallen) | **Erfordert aktivierte TOTP-2FA**; Nullsaldo nicht erforderlich; frühere Übertragungen des alten Owners zählen nicht mehr zur erstattungsfähigen Obergrenze |
+| **Team auflösen** | Beendet alle Mitgliedschaften, deaktiviert alle Schlüssel, gibt verbleibendes Guthaben an den Owner zurück | **Erfordert aktivierte TOTP-2FA**; Self-Service-Auflösung erfordert verbleibendes Guthaben ≤ erstattungsfähige Obergrenze und null eingefrorene asynchrone Aufgaben; **unumkehrbar** |
+
+---
+
+## 6. Fehlerbehebung
+
+| Fehler | Ursache | Lösung |
+|---|---|---|
+| `429 TEAM_BUDGET_EXHAUSTED` | Tägliches / wöchentliches / monatliches Team-Budget erreicht | Owner erhöht das Team-Budget in den Einstellungen oder wartet auf die nächste Periode |
+| `429 TEAM_MEMBER_QUOTA_EXHAUSTED` | Tägliches / wöchentliches / monatliches Kontingent des Mitglieds erreicht | Owner oder Admin erhöht das Kontingent dieses Mitglieds auf der Seite „Mitglieder“ oder setzt es zurück |
+| Insufficient balance (Unzureichendes Guthaben) | Teamguthaben aufgebraucht | Owner oder Admin überträgt Guthaben vom persönlichen Guthaben |
+| User disabled (Nutzer deaktiviert) | Team ist deaktiviert | In den Einstellungen wieder aktivieren (wenn vom Owner deaktiviert) oder Support kontaktieren (wenn von Ops deaktiviert) |
+| Schlüssel deaktiviert (`401` / Deaktivierungsfehler) | Mitglied wurde pausiert/entfernt/hat das Team verlassen, oder Schlüssel wurde deaktiviert/rotiert | Nach Fortsetzen des Mitglieds einen neuen Team-Schlüssel im Team-Arbeitsbereich erstellen |
+| `429` Nebenläufigkeits- / RPM-Limit | Gemeinsame Team-Nebenläufigkeit oder Team-RPM-Obergrenze erreicht | Owner oder Admin erhöht Team-Nebenläufigkeit innerhalb des Ops-Limits oder kontaktiert Operations |
+
+Allgemeine HTTP-Statuscodes findest du unter [Fehlercodes](/de/docs/guide/errors); für Unternehmensverträge und verhandelte Preise siehe [Enterprise-Pläne](/de/docs/enterprise).

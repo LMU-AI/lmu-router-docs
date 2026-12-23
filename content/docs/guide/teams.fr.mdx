@@ -1,0 +1,230 @@
+---
+title: "Collaboration Teams"
+seoTitle: "Guide LMU AI Teams : facturation partagée, quotas membres et clés d'équipe"
+description: "Guide complet de LMU AI Teams : facturation d'entreprise centralisée, clés API d'équipe individuelles par membre, plafonds de dépenses à 3 niveaux, permissions des rôles et rapprochement mensuel sans impacter les comptes personnels."
+ogDescription: "Découvrez comment choisir et utiliser LMU AI Teams : comparaison Personnel vs Teams, permissions Propriétaire/Admin/Membre, création d'équipe, règles d'alimentation et de rétrocession, invitations, quotas à 3 niveaux et dépannage."
+keywords:
+  - LMU AI Teams
+  - gestion d'équipe API IA
+  - facturation API d'entreprise partagée
+  - quotas de dépenses des membres d'équipe
+  - limites de budget d'équipe
+  - compte de facturation d'équipe
+  - api.lmuai.com/teams
+alternateNames:
+  - Guide utilisateur LMU AI Teams
+  - Documentation espace d'équipe
+  - Gestion d'API multi-membres
+faq:
+  - q: "Dois-je utiliser un compte personnel ou Teams ?"
+    a: "Utilisez un compte personnel pour le développement en solo, les abonnements personnels, ou si vous souhaitez bénéficier des remises de palier personnelles et des commissions de parrainage. Choisissez Teams lorsqu'une entreprise ou un groupe de projet a besoin d'un financement centralisé, de clés API individuelles par membre, de contrôles budgétaires par membre, d'un rapprochement mensuel et d'une révocation instantanée lors d'un départ."
+  - q: "Qui peut créer une équipe ? Une vérification d'entreprise est-elle requise ?"
+    a: "Tout compte personnel actif peut créer directement une équipe, sans vérification d'entreprise ni forfait spécial requis. Chaque utilisateur peut posséder jusqu'à 10 équipes (y compris les équipes désactivées mais non dissoutes)."
+  - q: "Comment les fonds d'équipe sont-ils ajoutés, facturés et rétrocédés ?"
+    a: "Les Propriétaires et les Admins transfèrent des fonds depuis leur solde personnel vers l'équipe. Les virements bancaires d'entreprise sont crédités sur le solde personnel du responsable, où la facturation est gérée comme d'habitude, puis transférés vers l'équipe (les transferts eux-mêmes ne génèrent ni commande ni facture). Seul le Propriétaire actuel peut rétrocéder les fonds nets qu'il a transférés en tant que Propriétaire ; les fonds transférés par les Admins restent dans l'équipe et ne peuvent être ni rétrocédés ni remboursés personnellement."
+  - q: "Les clés d'équipe peuvent-elles être liées à des groupes d'abonnement ou créées comme clés universelles ?"
+    a: "Non. Les clés d'équipe ne peuvent actuellement être liées qu'aux groupes standard à l'usage (pay-as-you-go) : elles ne peuvent ni se lier à des groupes d'abonnement ni servir de clés universelles. Les membres créent leurs propres clés dans l'espace d'équipe, les dépenses sont déduites du solde de l'équipe et les clés d'équipe ne comptent pas dans la limite personnelle de clés."
+  - q: "Rejoindre une équipe affecte-t-il mon compte personnel ?"
+    a: "Non. Les comptes personnels et les équipes sont strictement isolés : votre solde personnel, vos abonnements, vos clés API personnelles, vos remises de palier et vos commissions de parrainage n'entrent jamais dans l'équipe. Utilisez le sélecteur d'espace de travail dans la barre supérieure pour basculer à tout moment entre Personnel et n'importe quelle équipe."
+  - q: "Comment gérer le départ d'un membre ou les erreurs de quota 429 ?"
+    a: "Pour retirer un membre lors de son départ, un Propriétaire ou un Admin le supprime depuis la page Membres : toutes ses clés d'équipe sont immédiatement désactivées de force tandis que l'historique d'utilisation est conservé. L'erreur HTTP 429 TEAM_BUDGET_EXHAUSTED signifie que le budget de l'équipe est épuisé (le Propriétaire l'augmente) ; 429 TEAM_MEMBER_QUOTA_EXHAUSTED signifie que le quota de ce membre est épuisé (un Propriétaire ou un Admin l'augmente ou réinitialise la période en cours)."
+---
+
+**Teams** est l'espace de travail à facturation partagée de LMU AI, conçu pour les entreprises et les groupes de projet :
+
+> **En une phrase** : L'organisation approvisionne l'équipe de manière centralisée tandis que chaque membre se connecte et utilise ses propres clés API d'équipe. Les consommations sont déduites du solde de l'équipe avec des contrôles de dépenses à 3 niveaux (équipe / membre / clé) et un rapprochement mensuel — totalement isolés des comptes personnels.
+
+Accédez-y depuis la barre latérale gauche sous **Teams** ([https://api.lmuai.com/teams](https://api.lmuai.com/teams)).
+
+## Tutoriel vidéo (2 min 30 s)
+
+Démonstration complète dans la console : choix entre compte personnel et Teams, création d'équipe, transfert de fonds, invitations, limites à 3 niveaux, clés d'équipe et rapprochement mensuel *(narration en chinois avec démonstration à l'écran)* :
+
+<video
+  controls
+  preload="metadata"
+  playsInline
+  poster="/images/guide/teams-video-poster.png"
+  className="w-full rounded-xl border border-fd-border shadow-sm"
+>
+  <source src="/videos/teams-tutorial.mp4" type="video/mp4" />
+</video>
+
+---
+
+## 1. Comment choisir : Personnel vs Teams vs Entreprise
+
+| Comparaison | Compte personnel | Teams (cette page) | Teams + [Offres Entreprise](/fr/docs/enterprise) |
+|---|---|---|---|
+| **Idéal pour** | Développeurs en solo | Groupes de projet de 2+ personnes, équipes d'ingénierie, PME | Moyennes et grandes entreprises, virements professionnels, production à forte concurrence |
+| **Financement & facturation** | Solde personnel / abonnements personnels | Le Propriétaire ou l'Admin transfère du solde personnel vers l'équipe (groupes à l'usage) | Virement d'entreprise + facture côté personnel → transfert vers l'équipe, avec tarifs négociés et groupes dédiés |
+| **Membres & clés** | Utilisateur unique ; le partage de clés est difficile à suivre | Chaque membre se connecte, crée ses propres clés d'équipe, suivi d'utilisation par membre | Même espace d'équipe, avec plafonds de concurrence et de sièges plus élevés via les opérations |
+| **Contrôles des dépenses** | Limites par clé | **Limites à 3 niveaux** : Budget d'équipe + Quota membre + Limite de clé | Limites à 3 niveaux + plafonds personnalisés de RPM / concurrence pour l'équipe |
+| **Avantages personnels** | Remises de palier personnelles, abonnements, commissions de parrainage | Le solde personnel, les abonnements, remises et commissions restent **strictement isolés** | Idem, plus contrats d'achat, factures avec TVA et objectif de disponibilité de 99.5% |
+
+<Callout type="info" title="Les comptes personnels et les équipes ne se mélangent jamais">
+
+Créer ou rejoindre une équipe ne touche jamais à votre **solde personnel, vos abonnements, vos clés API personnelles, vos remises de palier, vos multiplicateurs personnels exclusifs ni vos commissions de parrainage**. Dès que vous appartenez à au moins une équipe, un **sélecteur d'espace de travail** apparaît dans la barre supérieure pour basculer d'un clic entre Personnel et n'importe quelle équipe.
+
+</Callout>
+
+---
+
+## 2. Concepts clés et rôles
+
+Quatre notions résument le fonctionnement de Teams :
+
+- **Compte de facturation d'équipe** : Créé automatiquement pour chaque équipe uniquement afin de détenir le solde de l'équipe, sa concurrence et ses tarifs négociés. Il n'est pas possible de s'y connecter directement.
+- **Clé d'équipe (Team Key)** : Clé API créée par un membre dans l'espace d'équipe. Les frais sont déduits du solde de l'équipe ; elle n'apparaît jamais dans vos clés API personnelles et ne compte pas dans votre quota de clés personnelles.
+- **Limites à 3 niveaux** : Le **Budget d'équipe** plafonne les dépenses totales de l'équipe → le **Quota membre** plafonne toutes les clés détenues par un membre → la **Limite de clé** plafonne une clé individuelle.
+- **Alimenter / Rétrocéder** : Les Propriétaires et les Admins peuvent transférer des fonds depuis leur solde personnel ; **seul le Propriétaire** peut rétrocéder les fonds éligibles vers son propre solde personnel.
+
+### Permissions des rôles
+
+Chaque équipe compte **1 Propriétaire**, éventuellement **plusieurs Admins**, et des **Membres** :
+
+| Action | Propriétaire | Admin | Membre |
+|---|:---:|:---:|:---:|
+| Consulter le solde, le portefeuille et le grand livre de l'équipe | ✅ | ✅ | ❌ (son propre quota restant uniquement) |
+| Alimenter depuis le solde personnel | ✅ | ✅ | ❌ |
+| Rétrocéder vers le solde personnel | ✅ (jusqu'au plafond remboursable) | ❌ | ❌ |
+| Inviter des Membres / révoquer des invitations | ✅ | ✅ | ❌ |
+| Inviter des Admins / promouvoir ou rétrograder des Admins | ✅ | ❌ | ❌ |
+| Définir ou réinitialiser les quotas des membres ; suspendre/réactiver/supprimer des membres | ✅ (tous les autres membres) | ✅ (Membres uniquement) | ❌ |
+| Créer ses propres clés d'équipe | ✅ | ✅ | Dépend de « Autoriser la création de clés par les membres » |
+| Copier la clé complète / renouveler (rotation) la clé | Ses propres clés uniquement | Ses propres clés uniquement | Ses propres clés uniquement |
+| Voir toutes les clés d'équipe (masquées) et toute l'utilisation de l'équipe | ✅ | ✅ | ❌ (les siennes uniquement) |
+| Modifier / désactiver / supprimer les clés des autres | ✅ (toutes) | ✅ (Membres actifs uniquement) | ❌ |
+| Ajuster la concurrence de l'équipe (dans le plafond ops), le profil, le commutateur d'auto-création | ✅ | ✅ | ❌ |
+| Modifier le budget de l'équipe, le plafond de membres, le plafond de clés | ✅ | ❌ | ❌ |
+| Désactiver l'équipe, transférer la propriété, dissoudre l'équipe | ✅ | ❌ | ❌ |
+| Quitter l'équipe volontairement | Transférer d'abord la propriété | ✅ | ✅ |
+
+---
+
+## 3. Démarrage rapide pour les Propriétaires (5 étapes)
+
+### Étape 1 : Créer une équipe
+
+Tout compte personnel normal peut créer une équipe (**aucune vérification d'entreprise requise** ; jusqu'à **10 équipes détenues** par utilisateur) :
+
+1. Ouvrez **Teams** dans la barre latérale (`https://api.lmuai.com/teams`)
+2. Cliquez sur **Créer une équipe**, saisissez un **Nom d'équipe** (obligatoire, jusqu'à 100 caractères, unicité non requise) et une **Description** facultative (jusqu'à 1,000 caractères)
+3. La validation crée atomiquement l'équipe et son compte de facturation avec les valeurs par défaut :
+   - Plafond de membres : **20** (ajustable de 1–10,000)
+   - Plafond de clés : **50** (ajustable de 1–10,000)
+   - Concurrence de l'équipe : **50** (ajustable dans la limite du plafond ops, jusqu'à 200)
+   - « Autoriser la création de clés par les membres » : **ACTIVÉ** ; budget d'équipe : **non défini**
+
+### Étape 2 : Alimenter l'équipe en fonds
+
+Ouvrez **Portefeuille & Grand livre** dans l'espace d'équipe → cliquez sur **Alimenter** pour transférer immédiatement des fonds depuis votre solde personnel.
+
+- **Virements d'entreprise** : Suivez la procédure habituelle afin que les opérations créditent le solde personnel du responsable (et y émettent les factures), puis transférez les fonds vers l'équipe.
+
+### Étape 3 : Inviter des membres
+
+Ouvrez **Membres & Invitations** → **Inviter un membre**. Aucun des deux types d'invitation n'envoie d'e-mail automatiquement — copiez et partagez le lien généré avec votre collaborateur :
+
+- **Invitation par lien** : Idéale pour l'intégration en masse ou pour les utilisateurs qui se connectent via WeChat / DingTalk / LinuxDo / OIDC sans adresse e-mail réelle associée. Par défaut **5 utilisations** (max. **1,000**).
+- **Invitation ciblée par e-mail** : **1 utilisation**, associée sans distinction de casse à l'e-mail du compte. En plus du partage du lien, le destinataire la voit également sous **Mes équipes → Invitations en attente** après s'être connecté avec cet e-mail.
+
+> Les invitations expirent par défaut au bout de **7 jours** (configurables de **1–720 heures**), avec jusqu'à **50** invitations en attente par équipe. **Les invitations ne consomment pas de siège tant qu'elles ne sont pas acceptées.**
+
+### Étape 4 : Configurer les limites à 3 niveaux
+
+Tous les budgets et quotas sont réinitialisés par jour calendaire, semaine calendaire (début le lundi) et mois calendaire à l'heure **Asia/Shanghai**, **cumulés sur les deux sites** :
+
+| Niveau | Portée | Période | Configuré par |
+|---|---|---|---|
+| **Budget d'équipe** | Dépenses combinées de tous les membres | Jour / semaine / mois calendaire | Propriétaire (Paramètres) |
+| **Quota membre** | Toutes les clés d'équipe détenues par un membre | Jour / semaine / mois calendaire | Propriétaire, Admin (Membres) |
+| **Limite de clé** | Clé API individuelle | Total / 5 h / 1 j / 7 j / 30 j / mois calendaire | Titulaire, Propriétaire, Admin |
+
+<Callout type="info" title="Comment fonctionnent les quotas">
+
+- Définir des budgets ou des quotas de membres **ne réserve ni ne déduit aucun fonds** du solde de l'équipe ; la somme des quotas de membres peut dépasser le solde de l'équipe.
+- Les vérifications ont lieu à l'admission de la requête tandis que le coût final est réglé à l'achèvement, de sorte que des requêtes concurrentes peuvent légèrement dépasser le plafond.
+- Si un membre atteint son plafond, un Propriétaire ou un Admin peut cliquer sur **Réinitialiser le quota** pour remettre à zéro son utilisation sur la période en cours sans modifier le budget total de l'équipe.
+
+</Callout>
+
+### Étape 5 : Suivre l'utilisation et effectuer le rapprochement mensuel
+
+Ouvrez **Utilisation** (affiche les 30 derniers jours par défaut) pour filtrer par **membre, clé, modèle ou date**, et consultez **Portefeuille & Grand livre** pour les transferts :
+
+> **Formule de rapprochement mensuel** (mois calendaire Asia/Shanghai) :  
+> Solde final de l'équipe = Solde initial + Alimentations − Rétrocessions ± Ajustements plateforme − Dépenses réelles (les tâches asynchrones gelées ou non réglées à cheval sur deux mois sont listées séparément).
+
+---
+
+## 4. Comment les membres utilisent une équipe
+
+### 1. Accepter l'invitation et changer d'espace de travail
+
+- Ouvrez le lien d'invitation (`/team/invite/...`), vérifiez le nom de l'équipe et le rôle, connectez-vous ou inscrivez-vous, puis confirmez. Pour les invitations ciblées par e-mail, vous pouvez aussi accepter sous **Mes équipes → Invitations en attente**.
+- Utilisez le **sélecteur d'espace de travail** dans la barre supérieure pour basculer entre **Personnel** et votre équipe. Dans un espace d'équipe, la barre supérieure affiche votre **quota restant**.
+
+### 2. Créer et utiliser des clés d'équipe
+
+1. Dans l'espace d'équipe, ouvrez **Clés API** → **Créer une clé** (lorsque l'auto-création est activée)
+2. Nommez la clé, choisissez un **groupe standard à l'usage (pay-as-you-go)** et configurez éventuellement les plafonds de dépenses, l'expiration, les listes d'autorisation/blocage IP ou les listes de modèles autorisés
+3. Copiez votre clé `sk-` et collez-la dans n'importe quel client pris en charge ([Claude Code](/fr/docs/tools/claude-code), [Codex](/fr/docs/tools/codex-cli-mac), [Gemini CLI](/fr/docs/tools/gemini-cli), etc.)
+
+<Callout type="warn" title="4 règles essentielles pour les clés d'équipe">
+
+- **Groupes à l'usage uniquement** : Les clés d'équipe ne peuvent pas être liées à des groupes d'abonnement ni être créées comme clés universelles.
+- **Auto-créées et privées** : Les clés ne peuvent pas être créées au nom d'un autre utilisateur. Seul le titulaire peut copier la valeur complète de la clé ou la **renouveler (rotation)** (ce qui invalide immédiatement l'ancienne clé) ; les Propriétaires et Admins ne voient que des valeurs masquées pour les clés des autres.
+- **Séparées des clés personnelles** : Les clés d'équipe n'apparaissent pas sur votre page personnelle de clés API et ne comptent pas dans votre plafond de clés personnelles.
+- **Studios web** : Les studios web d'image/vidéo dans la console continuent de débiter le solde personnel, pas le solde de l'équipe.
+
+</Callout>
+
+---
+
+## 5. Règles d'alimentation, de tarification et de cycle de vie
+
+### 1. Plafond de rétrocession et transferts des Admins
+
+- **Seul le Propriétaire peut rétrocéder des fonds**, et uniquement vers son propre solde personnel.
+- **Les fonds transférés par les Admins restent dans l'équipe** — ils ne comptent pas dans le plafond remboursable du Propriétaire et ne peuvent pas être remboursés personnellement.
+- **Rétrocession maximale** = `min(solde disponible de l'équipe, transferts nets du Propriétaire actuel effectués en tant que Propriétaire)`. Exemple :
+
+| Événement dans l'ordre | Solde de l'équipe | Rétrocession max. du Propriétaire |
+|---|---:|---:|
+| Le Propriétaire transfère 500 | 500 | 500 |
+| L'Admin A transfère 300 | 800 | 500 |
+| L'Admin B transfère 200 | 1,000 | 500 |
+| L'équipe dépense 600 | 400 | 400 |
+
+### 2. Facturation, remboursements, valeur de croissance et parrainage
+
+- **Factures et remboursements** : Les factures ne sont émises que sur les recharges en ligne personnelles ou les crédits par virement d'entreprise ; les transferts vers l'équipe ne créent ni commande ni facture. Les remboursements personnels ne peuvent pas dépasser votre solde personnel actuel (l'argent déjà transféré vers une équipe ne peut pas être remboursé directement).
+- **Tarification** : Les appels de l'équipe sont facturés aux multiplicateurs de groupe du compte de facturation de l'équipe (la tarification entreprise négociée est configurée sur le compte de facturation de l'équipe) ; **les remises de palier personnelles et les multiplicateurs personnels exclusifs ne s'appliquent pas**.
+- **Valeur de croissance et parrainage** : Le transfert de fonds vers une équipe déduit le montant transféré de la valeur de croissance de palier personnelle de l'expéditeur et la restaure si le Propriétaire effectue une rétrocession (les transferts des Admins ne pouvant pas être restitués, la valeur de croissance n'est pas restaurée). Les dépenses d'équipe **ne débloquent pas de commissions de parrainage**.
+
+### 3. Changements de membres et cycle de vie de l'équipe
+
+| Action | Effet immédiat | Remarques |
+|---|---|---|
+| **Suspendre un membre** | Conserve l'adhésion, libère le siège, **désactive de force** toutes ses clés d'équipe | La réactivation nécessite un siège libre ; les clés désactivées ne se réactivent pas automatiquement et doivent être recréées |
+| **Supprimer / Quitter** | Met fin à l'adhésion, libère le siège, **désactive de force** toutes les clés d'équipe, conserve l'historique | Une réintégration au cours de la même période reprend le compteur de quota existant du membre |
+| **Compte personnel banni** | Ne désactive **pas** automatiquement ses clés d'équipe | Le Propriétaire ou l'Admin doit suspendre ou supprimer le membre dans l'équipe |
+| **Désactiver l'équipe** | Bloque tous les appels de clés d'équipe, nouvelles clés, invitations et alimentations ; l'historique et la rétrocession du Propriétaire restent disponibles | Les équipes désactivées par le Propriétaire peuvent être réactivées par le Propriétaire ; celles désactivées par les opérations nécessitent de contacter le support |
+| **Transférer la propriété** | Le nouveau Propriétaire prend le relais ; l'ancien Propriétaire devient Admin (ses invitations d'Admin inutilisées sont annulées) | **Nécessite l'activation de la 2FA TOTP** ; un solde nul n'est pas requis ; les transferts antérieurs de l'ancien Propriétaire ne comptent plus dans le plafond remboursable |
+| **Dissoudre l'équipe** | Met fin à toutes les adhésions, désactive toutes les clés, restitue le solde restant au Propriétaire | **Nécessite l'activation de la 2FA TOTP** ; la dissolution en libre-service exige un solde restant ≤ plafond remboursable et zéro tâche asynchrone gelée ; **irréversible** |
+
+---
+
+## 6. Dépannage
+
+| Erreur | Cause | Solution |
+|---|---|---|
+| `429 TEAM_BUDGET_EXHAUSTED` | Budget quotidien / hebdomadaire / mensuel de l'équipe atteint | Le Propriétaire augmente le budget de l'équipe dans les Paramètres ou attend la période suivante |
+| `429 TEAM_MEMBER_QUOTA_EXHAUSTED` | Quota quotidien / hebdomadaire / mensuel du membre atteint | Le Propriétaire ou l'Admin augmente ou réinitialise le quota de ce membre sur la page Membres |
+| Insufficient balance (Solde insuffisant) | Solde de l'équipe épuisé | Le Propriétaire ou l'Admin transfère des fonds depuis son solde personnel |
+| User disabled (Utilisateur désactivé) | L'équipe est désactivée | Réactivez-la dans les Paramètres (si désactivée par le Propriétaire) ou contactez le support (si désactivée par les opérations) |
+| Clé désactivée (`401` / erreur de désactivation) | Le membre a été suspendu/supprimé/a quitté l'équipe, ou la clé a été désactivée/renouvelée | Après la réactivation du membre, créez une nouvelle clé d'équipe dans l'espace d'équipe |
+| Limite de concurrence / RPM `429` | Concurrence partagée de l'équipe ou plafond RPM de l'équipe atteint | Le Propriétaire ou l'Admin augmente la concurrence de l'équipe dans la limite ops, ou contacte les opérations |
+
+Pour les codes de statut HTTP généraux, consultez [Codes d'erreur](/fr/docs/guide/errors) ; pour les contrats d'entreprise et les tarifs négociés, consultez [Offres Entreprise](/fr/docs/enterprise).
